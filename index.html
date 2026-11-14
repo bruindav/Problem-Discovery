@@ -4,6 +4,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Problem Discovery</title>
+  <!-- fix-30: installeerbare app (PWA) -->
+  <meta name="description" content="Van interview tot feature-beschrijving: breng samen met je business owner het probleem scherp in beeld." />
+  <meta name="theme-color" content="#141420" />
+  <meta name="application-name" content="Problem Discovery" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Discovery" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <script>
+    // Bewaar het installeer-aanbod van de browser zodat de app het later via een knop in het menu kan tonen.
+    window._pdInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      window._pdInstallPrompt = e;
+      window.dispatchEvent(new Event("pd-install-available"));
+    });
+    window.addEventListener("appinstalled", function () {
+      window._pdInstallPrompt = null;
+      window.dispatchEvent(new Event("pd-install-done"));
+    });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function (err) { console.warn("SW registratie mislukt:", err); });
+      });
+    }
+  </script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -44,7 +74,7 @@
     ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#3a3a4e;border-radius:4px}
     .app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
     .nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;background:rgba(10,10,15,.95);border-bottom:1px solid #272738;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);flex-wrap:wrap;gap:.5rem}
-    .nav-brand{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;background:linear-gradient(135deg,#6366f1,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .nav-brand{display:flex;align-items:center;font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;background:linear-gradient(135deg,#6366f1,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
     .nav-right{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
     .btn{padding:.5rem 1.2rem;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:500;transition:all .2s}
     .btn-primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff}
@@ -79,6 +109,28 @@
     .login-card p{color:#7a7a88;margin-bottom:2rem;line-height:1.6}
     .google-btn{display:flex;align-items:center;gap:.75rem;background:#fff;color:#4a4a58;border:none;padding:.8rem 2rem;border-radius:10px;font-size:.95rem;font-weight:500;cursor:pointer;margin:0 auto;transition:all .2s;font-family:'DM Sans',sans-serif}
     .google-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(99,102,241,.3)}
+    .login-links{display:flex;justify-content:center;gap:1.1rem;margin-top:2rem;flex-wrap:wrap}
+    .login-links button,.info-foot button{background:none;border:none;color:#7a7a88;font-size:.8rem;cursor:pointer;font-family:'DM Sans',sans-serif;text-decoration:underline;text-underline-offset:3px;padding:.2rem}
+    .login-links button:hover,.info-foot button:hover{color:#a78bfa}
+    .side-menu-links{display:flex;flex-direction:column;gap:.15rem}
+    .side-menu-link{display:flex;align-items:center;gap:.65rem;background:none;border:none;color:#c4c4d4;font-family:'DM Sans',sans-serif;font-size:.92rem;text-align:left;padding:.55rem .6rem;border-radius:8px;cursor:pointer}
+    .side-menu-link:hover{background:#20202e;color:#fff}
+    .install-btn{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:10px;padding:.65rem 1rem;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem}
+    .info-page{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 20% 0%,#241a3d 0%,#141420 55%);display:flex;flex-direction:column}
+    .info-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.9rem 1.25rem;border-bottom:1px solid #272738;background:rgba(20,20,32,.85);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px)}
+    .info-bar-left{display:flex;align-items:center;gap:.6rem;min-width:0}
+    .info-logo{width:30px;height:30px;border-radius:8px;flex-shrink:0}
+    .info-body{width:100%;max-width:760px;margin:0 auto;padding:2rem 1.25rem 1rem;box-sizing:border-box;flex:1}
+    .info-body h1{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;margin-bottom:.6rem;background:linear-gradient(135deg,#6366f1,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:inline-block}
+    .info-intro{color:#b4b4c4;font-size:1.02rem;line-height:1.65;margin-bottom:1.6rem}
+    .info-section{background:#1b1b28;border:1px solid #272738;border-radius:14px;padding:1.1rem 1.3rem;margin-bottom:.9rem}
+    .info-section h2{font-size:1.02rem;font-weight:700;color:#e8e8f0;margin-bottom:.55rem}
+    .info-section p{color:#b4b4c4;font-size:.95rem;line-height:1.65;margin-bottom:.55rem;overflow-wrap:anywhere}
+    .info-section p:last-child,.info-section ul:last-child{margin-bottom:0}
+    .info-section ul{margin:0 0 .55rem 1.15rem;color:#b4b4c4;font-size:.95rem;line-height:1.65}
+    .info-section li{margin-bottom:.3rem;overflow-wrap:anywhere}
+    .info-updated{color:#6c6c7a;font-size:.78rem;margin:1rem 0 0}
+    .info-foot{display:flex;justify-content:center;gap:1.1rem;flex-wrap:wrap;padding:1.2rem 1rem 2rem}
     .dashboard{padding:2rem;max-width:900px;margin:0 auto}
     .dashboard-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem}
     .dashboard-header h2{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700}
@@ -187,7 +239,7 @@ const { useState, useEffect, useRef, useCallback } = React;
 
 // Build-versielabel: handmatig bijgewerkt bij elke push, zichtbaar rechtsonder in de app.
 // Zo is bij elke test direct duidelijk welke fix daadwerkelijk live staat.
-const APP_BUILD = "fix-29 · 2026-10-24 12:15";
+const APP_BUILD = "fix-30 · 2026-11-14 23:10";
 
 // Prijzen per miljoen tokens (USD), voor het schatten van API-kosten per sessie.
 const MODEL_PRICING = {
@@ -344,6 +396,196 @@ Your task:
 - Always end with one concrete follow-up question
 - Write in English`;
 
+// fix-30: help-, disclaimer- en privacypagina (tweetalig). Elke sectie heeft een
+// kop (h) en een body; een string is een alinea, een array is een lijst.
+const INFO_UPDATED = { nl: "Laatst bijgewerkt: 14 november 2026", en: "Last updated: 14 November 2026" };
+const INFO_PAGES = {
+  help: {
+    icon: "❓",
+    title: { nl: "Help", en: "Help" },
+    intro: {
+      nl: "Problem Discovery helpt je om samen met een business owner een feature scherp te krijgen: van eerste vraag tot een beschrijving met scope en acceptatiecriteria.",
+      en: "Problem Discovery helps you sharpen a feature together with a business owner: from the first question to a description with scope and acceptance criteria."
+    },
+    sections: [
+      { h: { nl: "Zo werkt het", en: "How it works" }, body: {
+        nl: ["De app voert een gestructureerd interview in 7 fases: Context, Het Probleem, Het Doel, Gebruikers, Scope, AVG & Privacy en Open Vragen. Na elk antwoord stelt de AI de volgende vraag. Aan het einde maak je met één klik een feature-beschrijving."],
+        en: ["The app runs a structured interview in 7 stages: Context, The Problem, The Goal, Users, Scope, GDPR and Open Questions. After each answer the AI asks the next question. At the end you create a feature description with one click."] } },
+      { h: { nl: "Een sessie starten", en: "Starting a session" }, body: {
+        nl: [["Kies op het dashboard + Nieuwe sessie en geef de feature een naam of werktitel.",
+              "Typ je antwoord onder de vraag en verstuur met de pijl-knop. De Enter-toets verstuurt bewust niet, zodat je rustig meerdere regels kunt typen.",
+              "Je sessie wordt automatisch bewaard. Je gaat later verder door hem op het dashboard te openen."]],
+        en: [["Choose + New session on the dashboard and give the feature a name or working title.",
+              "Type your answer under the question and send it with the arrow button. The Enter key deliberately does not send, so you can type several lines.",
+              "Your session is saved automatically. Continue later by opening it on the dashboard."]] } },
+      { h: { nl: "Namens iemand anders antwoorden", en: "Answering on someone's behalf" }, body: {
+        nl: ["Typ @ gevolgd door een paar letters van een naam en kies de persoon uit de suggesties. Het antwoord wordt dan op die naam vastgelegd. Een naam verschijnt in de lijst zodra iemand onder die naam een antwoord heeft gegeven, bijvoorbeeld door zelf in te loggen."],
+        en: ["Type @ followed by a few letters of a name and pick the person from the suggestions. The answer is then recorded under that name. A name appears in the list once someone has answered under that name, for example by logging in themselves."] } },
+      { h: { nl: "Navigeren in het gesprek", en: "Navigating the conversation" }, body: {
+        nl: [["Klik bovenin op een fase (bijvoorbeeld Scope) om naar dat deel van het gesprek te springen. Fases die nog niet begonnen zijn, zijn grijs. Bij oudere sessies werkt springen naar latere fases mogelijk niet.",
+              "Met Vraag & antwoord klap je het hele gesprek in of uit.",
+              "De pijl rechtsonder brengt je snel terug naar boven."]],
+        en: [["Click a stage at the top (for example Scope) to jump to that part of the conversation. Stages that have not started yet are greyed out. In older sessions jumping to later stages may not work.",
+              "Use Q&A to collapse or expand the whole conversation.",
+              "The arrow at the bottom right takes you back to the top."]] } },
+      { h: { nl: "Document maken en aanpassen", en: "Creating and editing the document" }, body: {
+        nl: [["Klik onder het gesprek op Genereer document. De AI maakt een feature-beschrijving met waardehypothese, scope, acceptatiecriteria, AVG-punten, open vragen en acties.",
+              "Met Bewerken pas je teksten zelf aan.",
+              "Met Commentaar onder een blok geef je feedback. De AI verwerkt die alleen in dat blok en het commentaar komt ook in de vraag-en-antwoordlijst.",
+              "Genereer je het document opnieuw, dan worden eerdere commentaren meegenomen."]],
+        en: [["Click Generate document below the conversation. The AI creates a feature description with value hypothesis, scope, acceptance criteria, GDPR points, open questions and actions.",
+              "Use Edit to change texts yourself.",
+              "Use Comment under a block to give feedback. The AI applies it to that block only and the comment is also added to the Q&A list.",
+              "If you generate the document again, earlier comments are taken into account."]] } },
+      { h: { nl: "PDF downloaden", en: "Downloading a PDF" }, body: {
+        nl: ["Kies Download als PDF. Met het vinkje Incl. vraag & antwoord lijst voeg je het hele interview als bijlage toe, bijvoorbeeld als bewijsstuk. De tekst in het document kun je ook selecteren en kopiëren, bijvoorbeeld naar een Jira-issue."],
+        en: ["Choose Download as PDF. With the Incl. Q&A list checkbox the whole interview is added as an appendix, for example as supporting evidence. You can also select and copy the text in the document, for example into a Jira issue."] } },
+      { h: { nl: "Model en kosten", en: "Model and costs" }, body: {
+        nl: ["Kies in het menu (☰) het AI-model: Haiku is goedkoop, Sonnet is preciezer maar duurder. Rechtsboven in een sessie zie je de geschatte kosten in dollars. Dat is een indicatie op basis van het aantal gebruikte tokens, geen factuur."],
+        en: ["Choose the AI model in the menu (☰): Haiku is cheap, Sonnet is sharper but pricier. At the top right of a session you see the estimated cost in dollars. This is an indication based on tokens used, not an invoice."] } },
+      { h: { nl: "Een sessie verwijderen", en: "Deleting a session" }, body: {
+        nl: ["Klik op het prullenbak-icoon op een sessiekaart op het dashboard. Het gesprek en het document worden dan definitief verwijderd. Let op: alle geautoriseerde gebruikers zien dezelfde sessies."],
+        en: ["Click the bin icon on a session card on the dashboard. The conversation and the document are then permanently deleted. Note: all authorised users see the same sessions."] } },
+      { h: { nl: "De app installeren", en: "Installing the app" }, body: {
+        nl: [["Android (Chrome): kies ⋮ en dan App installeren of Toevoegen aan startscherm. Staat er in het menu (☰) een knop App installeren, dan kun je die ook gebruiken.",
+              "iPhone of iPad (Safari): tik op Deel en kies Zet op beginscherm.",
+              "Computer (Chrome of Edge): klik op het installeer-icoon rechts in de adresbalk."]],
+        en: [["Android (Chrome): choose ⋮ and then Install app or Add to home screen. If the menu (☰) shows an Install app button you can use that too.",
+              "iPhone or iPad (Safari): tap Share and choose Add to Home Screen.",
+              "Computer (Chrome or Edge): click the install icon at the right of the address bar."]] } },
+      { h: { nl: "Werkt iets niet?", en: "Something not working?" }, body: {
+        nl: [["Melding dat je niet geautoriseerd bent: je Google-account staat niet op de lijst. Vraag de beheerder om toegang.",
+              "Zie je een oude versie? Onderaan het menu (☰) staat het versienummer. Ververs de pagina of sluit en open de app opnieuw.",
+              "Fout bij genereren of versturen: probeer het opnieuw. Blijft het mislukken, noteer de melding en geef die door aan de beheerder."]],
+        en: [["Message that you are not authorised: your Google account is not on the list. Ask the administrator for access.",
+              "Seeing an old version? The version number is at the bottom of the menu (☰). Refresh the page or close and reopen the app.",
+              "Error when generating or sending: try again. If it keeps failing, note the message and pass it on to the administrator."]] } },
+    ]
+  },
+  disclaimer: {
+    icon: "⚖️",
+    title: { nl: "Disclaimer", en: "Disclaimer" },
+    intro: {
+      nl: "Problem Discovery is een hulpmiddel om gesprekken over features te structureren. Lees dit voordat je de uitkomsten gebruikt.",
+      en: "Problem Discovery is a tool to structure conversations about features. Please read this before using the results."
+    },
+    sections: [
+      { h: { nl: "Prototype, geen garanties", en: "Prototype, no warranties" }, body: {
+        nl: ["De app is een prototype en wordt geleverd zoals hij is. Er is geen garantie op beschikbaarheid, juistheid of geschiktheid voor een bepaald doel. Functies kunnen zonder aankondiging veranderen of verdwijnen, en gegevens kunnen verloren gaan."],
+        en: ["The app is a prototype and is provided as is. There is no guarantee of availability, accuracy or fitness for a particular purpose. Features may change or disappear without notice, and data may be lost."] } },
+      { h: { nl: "AI kan fouten maken", en: "AI can make mistakes" }, body: {
+        nl: ["Vragen, samenvattingen en documenten worden door een AI-model gemaakt. Die kunnen onvolledig, onjuist of verouderd zijn en kunnen dingen bevatten die niet gezegd zijn. Controleer de uitkomst altijd zelf, bijvoorbeeld samen met de stakeholders en de architect, voordat je er beslissingen op baseert of het ergens overneemt."],
+        en: ["Questions, summaries and documents are produced by an AI model. They may be incomplete, incorrect or outdated and may contain things that were never said. Always check the result yourself, for example with the stakeholders and the architect, before basing decisions on it or copying it elsewhere."] } },
+      { h: { nl: "Geen juridisch of AVG-advies", en: "No legal or GDPR advice" }, body: {
+        nl: ["De fase AVG & Privacy en het AVG-blok in het document zijn een geheugensteun, geen oordeel. Ze vervangen geen advies van een jurist of functionaris gegevensbescherming en geen DPIA."],
+        en: ["The GDPR stage and the GDPR block in the document are a reminder, not an assessment. They do not replace advice from a lawyer or data protection officer, nor a DPIA."] } },
+      { h: { nl: "Wat je invoert", en: "What you enter" }, body: {
+        nl: ["Alles wat je intypt, wordt opgeslagen en naar een AI-dienst gestuurd (zie Privacy). Voer daarom geen gerubriceerde of bedrijfsvertrouwelijke informatie in zonder dat je daar toestemming voor hebt, en geen persoonsgegevens die je niet nodig hebt, zeker geen bijzondere persoonsgegevens. Jij blijft verantwoordelijk voor wat je invoert en deelt."],
+        en: ["Everything you type is stored and sent to an AI service (see Privacy). Do not enter classified or confidential business information without permission, and no personal data you do not need, certainly no special categories of personal data. You remain responsible for what you enter and share."] } },
+      { h: { nl: "Kosten", en: "Costs" }, body: {
+        nl: ["De getoonde kosten zijn een schatting op basis van gebruikte tokens en actuele tarieven op het moment van bouwen. De werkelijke kosten kunnen afwijken."],
+        en: ["The costs shown are an estimate based on tokens used and the rates at the time of building. Actual costs may differ."] } },
+      { h: { nl: "Geen officiële dienst", en: "Not an official service" }, body: {
+        nl: ["Dit is een persoonlijk prototype van de beheerder. Het is geen officieel product of dienst van een organisatie, ook niet van organisaties waar gebruikers werkzaam zijn."],
+        en: ["This is a personal prototype of the administrator. It is not an official product or service of any organisation, including the organisations where users work."] } },
+      { h: { nl: "Toegang en aansprakelijkheid", en: "Access and liability" }, body: {
+        nl: ["Alleen geautoriseerde accounts kunnen de app gebruiken; de beheerder kan toegang op elk moment intrekken. Voor zover de wet het toestaat, is de beheerder niet aansprakelijk voor schade die voortvloeit uit het gebruik van de app of van de uitkomsten."],
+        en: ["Only authorised accounts can use the app; the administrator may revoke access at any time. To the extent permitted by law, the administrator is not liable for damage resulting from the use of the app or its results."] } },
+    ]
+  },
+  privacy: {
+    icon: "🔒",
+    title: { nl: "Privacy", en: "Privacy" },
+    intro: {
+      nl: "Hier lees je welke gegevens de app verwerkt, waarom, met wie ze gedeeld worden en wat je rechten zijn.",
+      en: "Here you can read which data the app processes, why, who it is shared with and what your rights are."
+    },
+    sections: [
+      { h: { nl: "Wie is verantwoordelijk?", en: "Who is responsible?" }, body: {
+        nl: ["De beheerder van de app, de persoon die je toegang heeft gegeven, is verantwoordelijk voor de verwerking. Heb je een vraag of verzoek over je gegevens, neem dan contact op met die persoon."],
+        en: ["The administrator of the app, the person who gave you access, is responsible for the processing. If you have a question or request about your data, contact that person."] } },
+      { h: { nl: "Welke gegevens worden verwerkt?", en: "Which data is processed?" }, body: {
+        nl: [["Je Google-account bij het inloggen: naam, e-mailadres en profielfoto.",
+              "De inhoud van interviews: vragen, antwoorden, commentaren, het tijdstip en de naam waaronder is geantwoord.",
+              "De gegenereerde en bewerkte documenten.",
+              "Een lijst met namen van beantwoorders, voor de @-suggesties.",
+              "Een kostenteller per sessie (aantal tokens en geschatte kosten).",
+              "Technische gegevens bij de gebruikte diensten, zoals logbestanden."]],
+        en: [["Your Google account when logging in: name, email address and profile picture.",
+              "The content of interviews: questions, answers, comments, the time and the name under which was answered.",
+              "The generated and edited documents.",
+              "A list of respondent names, for the @ suggestions.",
+              "A cost counter per session (number of tokens and estimated cost).",
+              "Technical data at the services used, such as log files."]] } },
+      { h: { nl: "Waarvoor?", en: "What for?" }, body: {
+        nl: ["Om de app te laten werken: inloggen, interviews voeren, documenten maken en samenwerken, en om toegang en kosten te kunnen beheren. De gegevens worden niet verkocht en niet gebruikt voor advertenties of tracking. De app gebruikt geen analyse- of trackingdiensten."],
+        en: ["To make the app work: logging in, running interviews, creating documents and collaborating, and to manage access and costs. The data is not sold and not used for advertising or tracking. The app uses no analytics or tracking services."] } },
+      { h: { nl: "Met wie worden gegevens gedeeld?", en: "Who is data shared with?" }, body: {
+        nl: [["Google (Firebase Authentication en Firestore): inloggen en opslag van sessies, berichten en documenten.",
+              "Cloudflare: hosting van de app en de server-component die aanvragen doorstuurt.",
+              "Anthropic: de tekst van het interview wordt naar hun AI-dienst gestuurd om vervolgvragen en documenten te maken.",
+              "Andere geautoriseerde gebruikers van de app: zij zien alle sessies, berichten en documenten."],
+             "Deze partijen kunnen gegevens ook buiten de Europese Economische Ruimte verwerken. Voor hun eigen verwerking gelden hun voorwaarden en privacyverklaringen."],
+        en: [["Google (Firebase Authentication and Firestore): login and storage of sessions, messages and documents.",
+              "Cloudflare: hosting of the app and the server component that forwards requests.",
+              "Anthropic: the interview text is sent to their AI service to create follow-up questions and documents.",
+              "Other authorised users of the app: they see all sessions, messages and documents."],
+             "These parties may also process data outside the European Economic Area. Their own terms and privacy statements apply to their processing."] } },
+      { h: { nl: "Hoe lang bewaren we gegevens?", en: "How long is data kept?" }, body: {
+        nl: ["Sessies, berichten en documenten blijven bewaard tot ze worden verwijderd. Verwijder je een sessie op het dashboard, dan verdwijnen het gesprek en het document uit de database. De lijst met namen voor @-suggesties blijft bestaan; vraag de beheerder een naam te verwijderen als je dat wilt. Logbestanden bij de gebruikte diensten volgen de bewaartermijnen van die diensten."],
+        en: ["Sessions, messages and documents are kept until they are deleted. If you delete a session on the dashboard, the conversation and the document disappear from the database. The list of names for @ suggestions remains; ask the administrator to remove a name if you wish. Log files at the services used follow the retention periods of those services."] } },
+      { h: { nl: "Opslag op je apparaat", en: "Storage on your device" }, body: {
+        nl: ["De app gebruikt alleen functionele opslag: je inlogsessie (Firebase), je gekozen AI-model en een kopie van de app zodat hij sneller start en kan worden geïnstalleerd. Er worden geen tracking- of advertentiecookies gebruikt."],
+        en: ["The app only uses functional storage: your login session (Firebase), your chosen AI model and a copy of the app so it starts faster and can be installed. No tracking or advertising cookies are used."] } },
+      { h: { nl: "Je rechten", en: "Your rights" }, body: {
+        nl: ["Je hebt het recht op inzage, correctie en verwijdering van je gegevens, op beperking van de verwerking, op overdraagbaarheid en om bezwaar te maken. Stuur een verzoek naar de beheerder. Ben je het niet eens met de afhandeling, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl)."],
+        en: ["You have the right to access, rectify and erase your data, to restrict processing, to data portability and to object. Send a request to the administrator. If you disagree with how it is handled, you can file a complaint with the Dutch Data Protection Authority (autoriteitpersoonsgegevens.nl)."] } },
+      { h: { nl: "Tip: beperk wat je invoert", en: "Tip: limit what you enter" }, body: {
+        nl: ["Voer niet meer persoonsgegevens in dan nodig is. Noem bij voorkeur rollen in plaats van namen, en geen bijzondere persoonsgegevens."],
+        en: ["Do not enter more personal data than necessary. Prefer roles over names, and no special categories of personal data."] } },
+    ]
+  },
+};
+
+function InfoPage({ kind, lang, setLang, onNavigate, onBack }) {
+  const page = INFO_PAGES[kind];
+  if (!page) return null;
+  const tt = (o) => o[lang];
+  const labels = { help: { nl: "Help", en: "Help" }, disclaimer: { nl: "Disclaimer", en: "Disclaimer" }, privacy: { nl: "Privacy", en: "Privacy" } };
+  return (
+    <div className="info-page">
+      <div className="info-bar">
+        <div className="info-bar-left">
+          <button className="btn btn-ghost btn-sm" onClick={onBack}>← {lang === "nl" ? "Terug" : "Back"}</button>
+          <img className="info-logo" src="/icons/icon-192.png" alt="" />
+        </div>
+        <div className="lang-toggle">
+          <button className={`lang-btn ${lang==="nl"?"active":""}`} onClick={()=>setLang("nl")}>NL</button>
+          <button className={`lang-btn ${lang==="en"?"active":""}`} onClick={()=>setLang("en")}>EN</button>
+        </div>
+      </div>
+      <main className="info-body">
+        <h1>{page.icon} {tt(page.title)}</h1>
+        <p className="info-intro">{tt(page.intro)}</p>
+        {page.sections.map((sec, i) => (
+          <section className="info-section" key={i}>
+            <h2>{tt(sec.h)}</h2>
+            {tt(sec.body).map((item, j) => Array.isArray(item)
+              ? <ul key={j}>{item.map((li, k) => <li key={k}>{li}</li>)}</ul>
+              : <p key={j}>{item}</p>)}
+          </section>
+        ))}
+        <p className="info-updated">{tt(INFO_UPDATED)}</p>
+      </main>
+      <div className="info-foot">
+        {["help", "disclaimer", "privacy"].filter(k => k !== kind).map(k => (
+          <button key={k} onClick={() => { onNavigate(k); window.scrollTo(0, 0); }}>{tt(labels[k])}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [fbReady, setFbReady] = useState(!!window._fbReady);
   const [user, setUser] = useState(null);
@@ -363,6 +605,8 @@ function App() {
   const [showNewSession, setShowNewSession] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [showMenu, setShowMenu] = useState(false);
+  const [infoPage, setInfoPage] = useState(null);
+  const [canInstall, setCanInstall] = useState(() => !!window._pdInstallPrompt);
   const [showChat, setShowChat] = useState(true);
   const [commentSection, setCommentSection] = useState(null);
   const [commentText, setCommentText] = useState("");
@@ -377,6 +621,23 @@ function App() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const messagesEndRef = useRef(null);
   const t = (nl, en) => lang === "nl" ? nl : en;
+
+  // fix-30: "App installeren"-knop zodra de browser dat aanbiedt.
+  useEffect(() => {
+    const on = () => setCanInstall(!!window._pdInstallPrompt);
+    window.addEventListener("pd-install-available", on);
+    window.addEventListener("pd-install-done", on);
+    return () => { window.removeEventListener("pd-install-available", on); window.removeEventListener("pd-install-done", on); };
+  }, []);
+  const installApp = async () => {
+    const ev = window._pdInstallPrompt;
+    if (!ev) return;
+    ev.prompt();
+    try { await ev.userChoice; } catch (e) {}
+    window._pdInstallPrompt = null;
+    setCanInstall(false);
+  };
+  const openInfo = (kind) => { setShowMenu(false); setInfoPage(kind); window.scrollTo(0, 0); };
 
   const MODELS = [
     { id: "claude-haiku-5-5", label: t("Haiku 5.5 (goedkoop)", "Haiku 5.5 (cheap)") },
@@ -863,18 +1124,25 @@ Tot zo!`
     setInviteEmail("");
   };
 
+  if (infoPage) return <InfoPage kind={infoPage} lang={lang} setLang={setLang} onNavigate={setInfoPage} onBack={()=>setInfoPage(null)} />;
+
   if (!fbReady) return <div className="login-page"><div className="login-card"><div className="login-icon">⏳</div><p style={{color:"#7a7a88"}}>Firebase laden...</p></div></div>;
 
   if (!user) return (
     <div className="login-page">
       <div className="login-card">
-        <div className="login-icon">🎯</div>
+        <img className="login-logo" src="/icons/icon-192.png" alt="" width="96" height="96" style={{borderRadius:"22px",marginBottom:"1.25rem",boxShadow:"0 10px 30px rgba(99,102,241,.35)"}} />
         <h1>Problem Discovery</h1>
         <p>{t("Breng samen met je business owner het probleem scherp in beeld. Van interview tot werkdocument.","Sharpen the problem definition together with your business owner. From interview to working document.")}</p>
         <button className="google-btn" onClick={login}>
           <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/><path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957C.347 6.173 0 7.548 0 9s.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>
           {t("Inloggen met Google","Sign in with Google")}
         </button>
+        <div className="login-links">
+          <button onClick={()=>openInfo("help")}>{t("Help","Help")}</button>
+          <button onClick={()=>openInfo("disclaimer")}>{t("Disclaimer","Disclaimer")}</button>
+          <button onClick={()=>openInfo("privacy")}>{t("Privacy","Privacy")}</button>
+        </div>
       </div>
     </div>
   );
@@ -885,7 +1153,7 @@ Tot zo!`
         <button className="scroll-top-btn" onClick={scrollToTop} title={t("Naar boven","Scroll to top")}>↑</button>
       )}
       <nav className="nav">
-        <div className="nav-brand">🎯 Problem Discovery</div>
+        <div className="nav-brand"><img src="/icons/icon-192.png" alt="" width="26" height="26" style={{borderRadius:"7px",verticalAlign:"middle",marginRight:".5rem"}} />Problem Discovery</div>
         <div className="nav-right">
           <button className="btn-icon" onClick={()=>setShowMenu(true)} title={t("Menu","Menu")}>☰</button>
           {view!=="dashboard" && <button className="btn btn-ghost btn-sm" onClick={()=>setView("dashboard")}>← {t("Dashboard","Dashboard")}</button>}
@@ -918,6 +1186,12 @@ Tot zo!`
               <select className="model-select" style={{width:"100%"}} value={model} onChange={e=>changeModel(e.target.value)}>
                 {MODELS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
+            </div>
+            {canInstall && <button className="install-btn" onClick={installApp}>⬇️ {t("App installeren","Install app")}</button>}
+            <div className="side-menu-links">
+              <button className="side-menu-link" onClick={()=>openInfo("help")}>❓ {t("Help","Help")}</button>
+              <button className="side-menu-link" onClick={()=>openInfo("disclaimer")}>⚖️ {t("Disclaimer","Disclaimer")}</button>
+              <button className="side-menu-link" onClick={()=>openInfo("privacy")}>🔒 {t("Privacy","Privacy")}</button>
             </div>
             <button className="btn btn-ghost" onClick={()=>window._fbFns.signOut(window._fbAuth)}>{t("Uitloggen","Sign out")}</button>
             <div className="side-menu-version">{APP_BUILD}</div>
