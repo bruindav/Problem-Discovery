@@ -5,7 +5,7 @@
     {
       "fix": "fix-35",
       "datum": "2026-12-04",
-      "omschrijving": "mobiel: matrix, stakeholderkaarten en RACI passen op het scherm; de pagina wordt niet meer breder dan je telefoon; naar-boven-knop terug naar rechts en kleiner, met ruimte onderaan de pagina",
+      "omschrijving": "mobiel: matrix, stakeholderkaarten en RACI passen op het scherm; de pagina wordt niet meer breder dan je telefoon; naar-boven-knop terug naar rechts en kleiner, met ruimte onderaan de pagina; AI-assistent blijft bij dit project en vraagt per vraag hooguit twee keer door",
       "groepen": [
         {
           "type": "Playwright (end-to-end)",
@@ -32,6 +32,16 @@
           "status": "aangepast",
           "tests": [
             "de naar-boven-knop staat rechts en verdwijnt als de assistent open is"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/ai-focus.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "de assistent krijgt de opdracht bij dit project te blijven",
+            "de assistent vraagt per vraag hooguit twee keer door",
+            "'vergeten stakeholders' baseert zich alleen op dit project"
           ]
         }
       ]

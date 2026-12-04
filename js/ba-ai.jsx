@@ -3,6 +3,7 @@
 // - 'Voorstellen maken' zet het gesprek om in voorstellen per veld; niets wordt opgeslagen zonder 'Overnemen'.
 // - Bij elk AI-antwoord staan model, tokens en kosten (REQ-006).
 // - Bij een vertrouwelijk project is het AI-gesprek uitgeschakeld (REQ-005).
+// fix-35: assistent blijft bij dit project (geen uitweidingen over eerdere projecten), max. twee keer doorvragen per vraag.
 // fix-34: AI als assistent in een paneel, op te roepen per vraag.
 // fix-33: ruimere max_tokens, omdat het denkwerk van het model meetelt (anders bleef er geen tekst over).
 
@@ -92,6 +93,11 @@ ${baContext(project)}
 De vragen van deze stap:
 ${vragen.map((v, i) => `${i + 1}. ${v}`).join("\n")}
 
+Focus (belangrijk):
+- Het gaat uitsluitend over dit project: "${project.naam}". Elke vraag die je stelt gaat over dit project en deze stap.
+- Noemt de gebruiker ervaringen uit andere of eerdere projecten, erken dat dan in hooguit één zin en breng het gesprek terug naar dit project, bijvoorbeeld: "Wie is dat bij dit project?". Vraag niet door over andere projecten of over wat daar misging.
+- Vraag per vraag hooguit twee keer door. Ga daarna verder met de volgende vraag van deze stap.
+
 Regels:
 - Vraagt de gebruiker hulp bij één specifieke vraag, richt je dan alleen op die vraag: leg in één zin uit wat een goed antwoord bevat en stel één concrete vervolgvraag.
 - Anders stel je de vragen hierboven één voor één, in je eigen woorden.
@@ -108,6 +114,7 @@ ${baContext(project)}
 The questions of this step:
 ${vragen.map((v, i) => `${i + 1}. ${v}`).join("\n")}
 
+Focus: talk only about this project (${project.naam}) and this step. If the user mentions experiences from other or earlier projects, acknowledge in at most one sentence and steer back to this project; do not ask about other projects. Ask at most two follow-ups per question, then move on.
 Rules: if the user asks for help with one specific question, focus on that question only (one sentence on what a good answer contains, one concrete follow-up question); otherwise ask the questions one at a time. Keep each message short (max 3 sentences, exactly one question). Do not ask what is already in the context. If an answer is vague, ask for a number, deadline or concrete example. Do not invent facts. When enough is discussed, tell the user to click 'Make proposals'. Write in English.`);
 
   const naarApi = lijst => {
