@@ -3,6 +3,7 @@
 // - 'Voorstellen maken' zet het gesprek om in voorstellen per veld; niets wordt opgeslagen zonder 'Overnemen'.
 // - Bij elk AI-antwoord staan model, tokens en kosten (REQ-006).
 // - Bij een vertrouwelijk project is het AI-gesprek uitgeschakeld (REQ-005).
+// fix-34: AI als assistent in een paneel, op te roepen per vraag.
 // fix-33: ruimere max_tokens, omdat het denkwerk van het model meetelt (anders bleef er geen tekst over).
 
 const BA_MAX_BERICHTEN = 60;
@@ -41,46 +42,73 @@ function BaGebruikRegel({ gebruik }) {
   return <div className="ba-gebruik">{naam} · {(gebruik.inputTokens + gebruik.outputTokens).toLocaleString("nl-NL")} tokens · {formatEuro(gebruik.kostenEur)}</div>;
 }
 
-// Algemeen AI-gesprek voor één stap.
-// props: stap {id, naam}, vragen [tekst], schema (tekst), project, model, lang,
-//        berichten, setBerichten(fn), onGebruik(gebruik), onVoorstellen(obj)
-function BaAiGesprek({ stap, vragen, schema, project, model, lang, berichten, setBerichten, onGebruik, onVoorstellen }) {
+// fix-34: de AI is een assistent die je oproept: via de knop 'AI-assistent' bovenaan de stap,
+// of via '✨ Vraag AI' bij een vraag. Het gesprek opent in een paneel naast de vragen
+// (op de telefoon als paneel onderin), in plaats van als blok onderaan de pagina.
+
+// Kleine knop naast een vraag.
+function BaVraagAi({ lang, project, onClick }) {
+  if (project.vertrouwelijk) return null;
+  return <button type="button" className="ba-vraag-ai" onClick={onClick} title={lang === "nl" ? "Vraag AI om hulp bij deze vraag" : "Ask AI for help with this question"}>✨ {lang === "nl" ? "Vraag AI" : "Ask AI"}</button>;
+}
+
+// Balk bovenaan een stap: knop om de assistent te openen, of melding bij een vertrouwelijk project.
+function BaAiBalk({ lang, project, onOpen }) {
   const t = (nl, en) => (lang === "nl" ? nl : en);
-  const [open, setOpen] = useState(false);
+  if (project.vertrouwelijk) return <div className="ba-ai-uit">🔒 {t("Vertrouwelijk project: de AI-assistent staat uit. Er gaat geen tekst naar de AI.", "Confidential project: the AI assistant is off. No text is sent to the AI.")}</div>;
+  return (
+    <div className="ba-ai-balk">
+      <span>{t("Hulp nodig? Gebruik '✨ Vraag AI' bij een vraag, of laat de assistent alle vragen van deze stap met je doorlopen.", "Need help? Use '✨ Ask AI' next to a question, or let the assistant go through all questions of this step with you.")}</span>
+      <button className="btn btn-primary btn-sm" onClick={() => onOpen(null)}>✨ {t("AI-assistent", "AI assistant")}</button>
+    </div>
+  );
+}
+
+// Het assistentpaneel voor één stap.
+// props: stap {id, naam}, vragen [tekst], schema, project, model, lang, berichten, setBerichten(fn),
+//        onGebruik(gebruik), onVoorstellen(obj), open, focus {tekst, n} | null, onSluit, children (voorstelkaarten)
+function BaAiGesprek({ stap, vragen, schema, project, model, lang, berichten, setBerichten, onGebruik, onVoorstellen, open, focus, onSluit, children }) {
+  const t = (nl, en) => (lang === "nl" ? nl : en);
   const [invoer, setInvoer] = useState("");
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState(null);
   const eindRef = useRef(null);
+  const verwerkteFocus = useRef(null);
 
-  useEffect(() => { if (open) eindRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [berichten.length, open]);
+  // Verberg de naar-boven-knop zolang het paneel open is, zodat je niet per ongeluk mis-tikt.
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add("ba-ai-open");
+    return () => document.body.classList.remove("ba-ai-open");
+  }, [open]);
 
-  if (project.vertrouwelijk) {
-    return <div className="ba-ai-uit">🔒 {t("Vertrouwelijk project: het AI-gesprek staat uit. Er gaat geen tekst naar de AI.", "Confidential project: the AI conversation is off. No text is sent to the AI.")}</div>;
-  }
+  useEffect(() => { if (open) eindRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [berichten.length, open, bezig]);
 
   const systeem = (lang === "nl"
-    ? `Je bent een ervaren business analist. Je helpt bij de stap "${stap.naam.nl}" van een business analyse.
+    ? `Je bent een ervaren business analist en werkt als assistent bij de stap "${stap.naam.nl}" van een business analyse.
 Projectcontext tot nu toe:
 ${baContext(project)}
 
-Stel de volgende vragen één voor één, in je eigen woorden en in logische volgorde:
+De vragen van deze stap:
 ${vragen.map((v, i) => `${i + 1}. ${v}`).join("\n")}
 
 Regels:
+- Vraagt de gebruiker hulp bij één specifieke vraag, richt je dan alleen op die vraag: leg in één zin uit wat een goed antwoord bevat en stel één concrete vervolgvraag.
+- Anders stel je de vragen hierboven één voor één, in je eigen woorden.
 - Elk bericht is kort: maximaal 3 zinnen en precies één vraag.
 - Vraag niet opnieuw wat al in de projectcontext staat.
 - Is een antwoord vaag (woorden als snel, veel, tijdig, zou, misschien, goed), vraag dan door naar een getal, termijn of concreet voorbeeld.
 - Verzin geen feiten of getallen.
-- Zijn alle vragen beantwoord, zeg dan dat de gebruiker op 'Voorstellen maken' kan klikken.
+- Is er genoeg besproken, zeg dan dat de gebruiker op 'Voorstellen maken' kan klikken.
 - Schrijf in het Nederlands.`
-    : `You are an experienced business analyst helping with the step "${stap.naam.en}" of a business analysis.
+    : `You are an experienced business analyst acting as assistant for the step "${stap.naam.en}" of a business analysis.
 Project context so far:
 ${baContext(project)}
 
-Ask the following questions one at a time, in your own words:
+The questions of this step:
 ${vragen.map((v, i) => `${i + 1}. ${v}`).join("\n")}
 
-Rules: keep each message short (max 3 sentences, exactly one question); do not ask what is already in the context; if an answer is vague, ask for a number, deadline or concrete example; do not invent facts; when all questions are answered, tell the user to click 'Make proposals'. Write in English.`);
+Rules: if the user asks for help with one specific question, focus on that question only (one sentence on what a good answer contains, one concrete follow-up question); otherwise ask the questions one at a time. Keep each message short (max 3 sentences, exactly one question). Do not ask what is already in the context. If an answer is vague, ask for a number, deadline or concrete example. Do not invent facts. When enough is discussed, tell the user to click 'Make proposals'. Write in English.`);
 
   const naarApi = lijst => {
     const m = lijst.map(b => ({ role: b.rol === "ai" ? "assistant" : "user", content: b.tekst }));
@@ -97,10 +125,24 @@ Rules: keep each message short (max 3 sentences, exactly one question); do not a
     setBezig(false);
   };
 
-  const start = () => { setOpen(true); if (berichten.length === 0) vraagAi([]); };
+  // Bij openen: met een vraag als focus vraagt de assistent daar direct naar; anders begint hij het gesprek.
+  useEffect(() => {
+    if (!open || project.vertrouwelijk) return;
+    if (focus && verwerkteFocus.current !== focus.n) {
+      verwerkteFocus.current = focus.n;
+      const lijst = [...berichten, { rol: "gebruiker", tekst: t(`Help me bij deze vraag: "${focus.tekst}"`, `Help me with this question: "${focus.tekst}"`) }];
+      setBerichten(() => lijst);
+      vraagAi(lijst);
+    } else if (!focus && berichten.length === 0 && !bezig) {
+      vraagAi([]);
+    }
+  }, [open, focus?.n]);
+
+  if (!open || project.vertrouwelijk) return null;
+
   const verstuur = () => {
     const tekst = invoer.trim();
-    if (!tekst) return;
+    if (!tekst || bezig) return;
     const lijst = [...berichten, { rol: "gebruiker", tekst: tekst.slice(0, 4000) }];
     setBerichten(() => lijst);
     setInvoer("");
@@ -122,40 +164,39 @@ Rules: keep each message short (max 3 sentences, exactly one question); do not a
   };
 
   return (
-    <div className="ba-ai">
-      <div className="ba-ai-kop">
+    <div className="ba-ai-paneel" role="dialog" aria-label={t("AI-assistent", "AI assistant")}>
+      <div className="ba-ai-paneel-kop">
         <span className="ba-ai-label">AI</span>
-        <div style={{ flex: 1 }}>
-          <strong>{t("AI-gesprek voor deze stap", "AI conversation for this step")}</strong>
-          <div className="ba-hint" style={{ marginTop: ".15rem" }}>{t("AI stelt de vragen van deze stap, denkt mee en doet voorstellen. Geschatte kosten per AI-antwoord:", "AI asks this step's questions, thinks along and makes proposals. Estimated cost per AI answer:")} ± {formatEuro(baSchatKosten(model, systeem))}</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <strong>{t("AI-assistent", "AI assistant")} · {stap.naam[lang]}</strong>
+          <div className="ba-schatting">{t("± per antwoord", "± per answer")} {formatEuro(baSchatKosten(model, systeem))}</div>
         </div>
-        {!open
-          ? <button className="btn btn-primary btn-sm" onClick={start}>{berichten.length ? t("Gesprek tonen", "Show conversation") : t("AI-gesprek starten", "Start AI conversation")}</button>
-          : <button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>{t("Inklappen", "Collapse")}</button>}
+        <button className="btn-icon" onClick={onSluit} title={t("Sluiten", "Close")}>✕</button>
       </div>
-      {open && (
-        <div className="ba-ai-body">
-          {berichten.map((b, i) => (
-            <div key={i} className={`msg ${b.rol === "ai" ? "assistant" : "user"}`}>
-              <div className="msg-group">
-                <div className="msg-bubble ba-bubble">{b.tekst}</div>
-                {b.rol === "ai" && <BaGebruikRegel gebruik={b.gebruik} />}
-              </div>
+      <div className="ba-ai-paneel-body">
+        {berichten.map((b, i) => (
+          <div key={i} className={`msg ${b.rol === "ai" ? "assistant" : "user"}`}>
+            <div className="msg-group">
+              <div className="msg-bubble ba-bubble">{b.tekst}</div>
+              {b.rol === "ai" && <BaGebruikRegel gebruik={b.gebruik} />}
             </div>
-          ))}
-          {bezig && <div className="msg assistant"><div className="msg-bubble ba-bubble"><div className="typing"><div className="dot" /><div className="dot" /><div className="dot" /></div></div></div>}
-          {fout && <div className="ba-fout">{t("Er ging iets mis:", "Something went wrong:")} {fout}</div>}
-          <div className="inline-input-row" style={{ marginTop: ".4rem" }}>
-            <textarea className="chat-textarea" rows={2} value={invoer} disabled={bezig} placeholder={t("Typ je antwoord...", "Type your answer...")} onChange={e => setInvoer(e.target.value)} />
-            <button className="send-btn" onClick={verstuur} disabled={bezig || !invoer.trim()} title={t("Versturen", "Send")}>↑</button>
           </div>
-          <div className="input-row">
-            <button className="btn btn-primary btn-sm" onClick={maakVoorstellen} disabled={bezig || berichten.filter(b => b.rol === "gebruiker").length === 0}>✨ {t("Voorstellen maken", "Make proposals")}</button>
-            {berichten.length > 0 && <button className="btn btn-ghost btn-sm" disabled={bezig} onClick={() => { if (confirm(t("Gesprek wissen en opnieuw beginnen?", "Clear conversation and start again?"))) { setBerichten(() => []); vraagAi([]); } }}>↺ {t("Opnieuw beginnen", "Start again")}</button>}
-          </div>
-          <div ref={eindRef} />
+        ))}
+        {bezig && <div className="msg assistant"><div className="msg-bubble ba-bubble"><div className="typing"><div className="dot" /><div className="dot" /><div className="dot" /></div></div></div>}
+        {fout && <div className="ba-fout">{t("Er ging iets mis:", "Something went wrong:")} {fout}</div>}
+        {children}
+        <div ref={eindRef} />
+      </div>
+      <div className="ba-ai-paneel-voet">
+        <div className="ba-ai-invoer">
+          <textarea className="chat-textarea" rows={2} value={invoer} disabled={bezig} placeholder={t("Typ je antwoord...", "Type your answer...")} onChange={e => setInvoer(e.target.value)} />
+          <button className="send-btn" onClick={verstuur} disabled={bezig || !invoer.trim()} title={t("Versturen", "Send")}>↑</button>
         </div>
-      )}
+        <div className="ba-ai-knoppen">
+          <button className="btn btn-primary btn-sm" onClick={maakVoorstellen} disabled={bezig || berichten.filter(b => b.rol === "gebruiker").length === 0}>✨ {t("Voorstellen maken", "Make proposals")}</button>
+          {berichten.length > 0 && <button className="btn btn-ghost btn-sm" disabled={bezig} onClick={() => { if (confirm(t("Gesprek wissen en opnieuw beginnen?", "Clear conversation and start again?"))) { setBerichten(() => []); vraagAi([]); } }}>↺ {t("Opnieuw", "Restart")}</button>}
+        </div>
+      </div>
     </div>
   );
 }

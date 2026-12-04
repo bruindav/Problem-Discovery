@@ -6,7 +6,8 @@
 // fix-31: nieuwe cache-naam en de opgesplitste bestanden (css/, js/, config/) in de app-schil.
 // fix-32: nieuwe bestanden voor de stappen.
 // fix-33: testoverzicht.
-const CACHE = "pd-shell-v4";
+// fix-34: AI-assistent als paneel.
+const CACHE = "pd-shell-v5";
 const SHELL = [
   "/",
   "/manifest.webmanifest",

@@ -15,11 +15,11 @@ test.describe("fix-32: doel, stakeholders en AI-gesprek", () => {
     await openApp(page);
     await nieuwCloudProject(page, "Klantenservice");
     await page.locator(".ba-stap").nth(0).click();
-    await page.getByRole("button", { name: "AI-gesprek starten" }).click();
+    await page.getByRole("button", { name: "✨ AI-assistent" }).click();
     await expect(page.locator(".ba-gebruik").first()).toContainText("tokens");
     await expect(page.locator(".ba-gebruik").first()).toContainText("€");
-    await page.locator(".ba-ai textarea").fill("Klanten wachten nu 72 uur, dat moet 24 uur worden.");
-    await page.locator(".ba-ai .send-btn").click();
+    await page.locator(".ba-ai-paneel textarea").fill("Klanten wachten nu 72 uur, dat moet 24 uur worden.");
+    await page.locator(".ba-ai-paneel .send-btn").click();
     await page.getByRole("button", { name: "✨ Voorstellen maken" }).click();
     await expect(page.locator(".ba-voorstel")).toHaveCount(4);
     await expect(page.locator(".ba-kaart")).toHaveCount(0);
@@ -58,7 +58,7 @@ test.describe("fix-32: doel, stakeholders en AI-gesprek", () => {
     await openApp(page, aanroepen);
     await nieuwCloudProject(page, "Klantenservice");
     await page.locator(".ba-stap").nth(0).click();
-    await page.getByRole("button", { name: "AI-gesprek starten" }).click();
+    await page.getByRole("button", { name: "✨ AI-assistent" }).click();
     await expect(page.locator(".ba-gebruik")).toHaveCount(1);
     await page.getByRole("button", { name: "💾 Opslaan" }).first().click();
     await page.waitForTimeout(300);
@@ -76,7 +76,7 @@ test.describe("fix-32: doel, stakeholders en AI-gesprek", () => {
     await page.getByText("Vertrouwelijk project: alle AI-hulp staat uit").check();
     await page.locator(".ba-stap").nth(0).click();
     await expect(page.locator(".ba-ai-uit")).toBeVisible();
-    await expect(page.getByRole("button", { name: "AI-gesprek starten" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "✨ AI-assistent" })).toHaveCount(0);
     expect(aanroepen.length).toBe(0);
   });
 

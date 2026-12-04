@@ -1,5 +1,6 @@
 // fix-32: stap Stakeholders (B4): identificeren in drie rondes, typeren,
 // invloed/belang-matrix en RACI-matrix met controles.
+// fix-34: AI-assistent per vraag ('✨ Vraag AI') en via de balk bovenaan; voorstellen in het assistentpaneel.
 
 const BA_SH_SOORTEN = [
   { id: "stakeholder", nl: "Stakeholder", en: "Stakeholder", uitleg: { nl: "heeft belang of invloed", en: "has interest or influence" } },
@@ -189,6 +190,8 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
   const sh = data.stakeholders;
   const [openId, setOpenId] = useState(null);
   const [voorstellen, setVoorstellen] = useState([]);
+  const [ai, setAi] = useState({ open: false, focus: null });
+  const vraagAi = tekst => setAi(a => ({ open: true, focus: tekst ? { tekst, n: Date.now() } : a.focus }));
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState(null);
 
@@ -238,17 +241,30 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
     setBezig(false);
   };
 
+  const voorstellenKaarten = (
+    <div className="ba-ai-voorstellen">
+      <div className="doc-section-title">✨ {t("Voorstellen van AI", "AI proposals")} ({voorstellen.length})</div>
+      {voorstellen.map(v => (
+        <BaVoorstelKaart key={v.id} lang={lang} titel={baShNaam(v.waarde)}
+          inhoud={`${BA_SH_SOORTEN.find(x => x.id === v.waarde.soort)[lang]}${v.waarde.categorie ? " · " + v.waarde.categorie : ""} · ${t("invloed", "influence")} ${v.waarde.invloed} · ${t("belang", "interest")} ${v.waarde.belang}${v.waarde.behoeften ? "\n" + v.waarde.behoeften : ""}`}
+          onOvernemen={() => { voegToe({ ...v.waarde, ronde: 1 }); setVoorstellen(l => l.filter(x => x.id !== v.id)); }}
+          onNegeren={() => setVoorstellen(l => l.filter(x => x.id !== v.id))} />
+      ))}
+    </div>
+  );
+
   const controles = baStakeholderControles(data, lang);
   const fouten = controles.filter(c => c.soort === "fout"), open = controles.filter(c => c.soort === "open");
 
   return (
     <div>
+      <BaAiBalk lang={lang} project={project} onOpen={() => setAi(a => ({ ...a, open: true }))} />
       <div className="doc-section">
         <div className="doc-section-title">🔎 {t("Identificeren in drie rondes", "Identify in three rounds")}</div>
         <p className="ba-hint" style={{ marginTop: 0 }}><strong>{t("Ronde 1", "Round 1")}</strong> — {t("loop zelf de scope en het proces door met deze zes vragen. Noteer wie er bij je opkomt.", "walk through the scope and process yourself with these six questions. Note who comes to mind.")}</p>
         {BA_RONDE1.map(v => (
           <div key={v.id}>
-            <label className="ba-label">{v[lang]} <span className="ba-vb">({t("bv.", "e.g.")} {v.vb})</span></label>
+            <label className="ba-label ba-label-ai"><span>{v[lang]} <span className="ba-vb">({t("bv.", "e.g.")} {v.vb})</span></span><BaVraagAi lang={lang} project={project} onClick={() => vraagAi(v[lang])} /></label>
             <AutoGrow className="input-edit" value={data.identificatie.ronde1[v.id] || ""} onChange={e => zetRonde1(v.id, e.target.value.slice(0, 2000))} />
           </div>
         ))}
@@ -267,7 +283,10 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         setBerichten={fn => wijzigData(d => ({ ...d, gesprekken: { ...d.gesprekken, stakeholders: fn(d.gesprekken.stakeholders || []) } }))}
         onGebruik={g => onGebruik(g, "stakeholders")}
         onVoorstellen={ontvangVoorstellen}
-      />
+        open={ai.open} focus={ai.focus} onSluit={() => setAi({ open: false, focus: null })}
+      >
+        {voorstellen.length > 0 && voorstellenKaarten}
+      </BaAiGesprek>
 
       <div className="doc-section">
         <div className="doc-section-title">👥 {t("Stakeholders", "Stakeholders")} ({sh.length})</div>
@@ -280,17 +299,7 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         {fout && <div className="ba-fout">{fout}</div>}
       </div>
 
-      {voorstellen.length > 0 && (
-        <div className="doc-section">
-          <div className="doc-section-title">✨ {t("Voorstellen van AI", "AI proposals")} ({voorstellen.length})</div>
-          {voorstellen.map(v => (
-            <BaVoorstelKaart key={v.id} lang={lang} titel={baShNaam(v.waarde)}
-              inhoud={`${BA_SH_SOORTEN.find(x => x.id === v.waarde.soort)[lang]}${v.waarde.categorie ? " · " + v.waarde.categorie : ""} · ${t("invloed", "influence")} ${v.waarde.invloed} · ${t("belang", "interest")} ${v.waarde.belang}${v.waarde.behoeften ? "\n" + v.waarde.behoeften : ""}`}
-              onOvernemen={() => { voegToe({ ...v.waarde, ronde: 1 }); setVoorstellen(l => l.filter(x => x.id !== v.id)); }}
-              onNegeren={() => setVoorstellen(l => l.filter(x => x.id !== v.id))} />
-          ))}
-        </div>
-      )}
+      {!ai.open && voorstellen.length > 0 && <div className="doc-section">{voorstellenKaarten}</div>}
 
       <div className="doc-section">
         <div className="doc-section-title">🧭 {t("Invloed/belang-matrix", "Influence/interest grid")}</div>

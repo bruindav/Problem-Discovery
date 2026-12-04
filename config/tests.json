@@ -3,6 +3,53 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-34",
+      "datum": "2026-12-04",
+      "omschrijving": "AI als assistent: '✨ Vraag AI' bij elke vraag en een paneel naast de vragen; naar-boven-knop uit de buurt van de verstuurknop",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/ai-assistent.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "'Vraag AI' bij een vraag opent de assistent met die vraag",
+            "de AI-assistent-knop staat bovenaan de stap en opent het paneel",
+            "voorstellen verschijnen in het assistentpaneel",
+            "de naar-boven-knop staat links en verdwijnt als de assistent open is",
+            "bij een vertrouwelijk project zijn er geen 'Vraag AI'-knoppen"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/doel-stakeholders.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "AI-gesprek: kosten per antwoord en voorstellen pas na Overnemen (REQ-005, REQ-006)",
+            "AI-gebruik wordt per vraag vastgelegd en het totaal klopt",
+            "een vertrouwelijk project doet geen AI-aanroepen"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/ai-antwoord.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "een AI-antwoord met denkwerk vóór de tekst wordt goed getoond",
+            "het AI-gesprek vraagt genoeg tokens zodat denkwerk past",
+            "een afgebroken antwoord geeft een duidelijke melding"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-33",
       "datum": "2026-12-04",
       "omschrijving": "fixnummer in het menu, verborgen testoverzicht en Playwright-tests; AI-antwoorden niet meer afgebroken door denkwerk (ruimere tokenlimiet)",
