@@ -4,7 +4,8 @@
 // blijft de app-schil beschikbaar als de verbinding even wegvalt.
 // /api/* en alle externe domeinen (Firebase, CDN's) gaan nooit via de cache.
 // fix-31: nieuwe cache-naam en de opgesplitste bestanden (css/, js/, config/) in de app-schil.
-const CACHE = "pd-shell-v2";
+// fix-32: nieuwe bestanden voor de stappen.
+const CACHE = "pd-shell-v3";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -16,6 +17,9 @@ const SHELL = [
   "/js/common.jsx",
   "/js/pd-data.jsx",
   "/js/ba-storage.jsx",
+  "/js/ba-ai.jsx",
+  "/js/ba-doel.jsx",
+  "/js/ba-stakeholders.jsx",
   "/js/ba-app.jsx",
   "/js/app.jsx",
   "/config/pricing.json",

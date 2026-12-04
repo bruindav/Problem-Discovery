@@ -1,0 +1,317 @@
+// fix-32: stap Stakeholders (B4): identificeren in drie rondes, typeren,
+// invloed/belang-matrix en RACI-matrix met controles.
+
+const BA_SH_SOORTEN = [
+  { id: "stakeholder", nl: "Stakeholder", en: "Stakeholder", uitleg: { nl: "heeft belang of invloed", en: "has interest or influence" } },
+  { id: "klant", nl: "Klant", en: "Customer", uitleg: { nl: "opdrachtgever of afnemer, betaalt of besluit", en: "sponsor or buyer, pays or decides" } },
+  { id: "gebruiker", nl: "Gebruiker", en: "User", uitleg: { nl: "werkt met de oplossing", en: "works with the solution" } },
+];
+const BA_SH_CATEGORIEEN = ["Opdrachtgever", "Beslisser", "Budgethouder", "Projectteamlid", "Eindgebruiker", "Indirecte gebruiker van gegevens", "Beheerder", "Ondersteuning na oplevering", "Architect", "Expert", "Leverancier", "Toezichthouder of overheid", "Belangenorganisatie (vakbond, ondernemingsraad)", "Omgeving of gemeenschap", "Individueel geraakte", "Overig"];
+const BA_NIVEAUS = [{ id: "laag", nl: "Laag", en: "Low" }, { id: "midden", nl: "Midden", en: "Medium" }, { id: "hoog", nl: "Hoog", en: "High" }];
+const BA_HOUDINGEN = [{ id: "onbekend", nl: "Onbekend", en: "Unknown" }, { id: "voorstander", nl: "Voorstander", en: "Supporter" }, { id: "neutraal", nl: "Neutraal", en: "Neutral" }, { id: "tegenstander", nl: "Tegenstander", en: "Opponent" }];
+const BA_RONDE1 = [
+  { id: "baat", nl: "Wie heeft baat bij het resultaat?", en: "Who benefits from the result?", vb: "Gebruikers, klanten, burgers" },
+  { id: "direct", nl: "Wie werkt direct met degenen die baat hebben?", en: "Who works directly with those who benefit?", vb: "Leidinggevenden, ketenpartners" },
+  { id: "verandert", nl: "Wiens werk, proces of werkplek verandert?", en: "Whose work, process or workplace changes?", vb: "Medewerkers, beheer, ondersteuning" },
+  { id: "overheid", nl: "Welke overheid of toezichthouder speelt mee?", en: "Which government body or regulator is involved?", vb: "Ministerie, toezichthouder, gemeente" },
+  { id: "beslist", nl: "Wie beslist en financiert?", en: "Who decides and funds?", vb: "Directie, opdrachtgever, budgethouder" },
+  { id: "belang", nl: "Wie heeft belang bij de uitkomst?", en: "Who has an interest in the outcome?", vb: "Omgeving, belangenorganisaties" },
+];
+const BA_RACI_ACTIVITEITEN = [
+  { id: "analyse", nl: "Analyse", en: "Analysis" },
+  { id: "oplossingen", nl: "Oplossingen kiezen", en: "Choose solutions" },
+  { id: "reqOpstellen", nl: "Requirements opstellen", en: "Write requirements" },
+  { id: "reqGoedkeuren", nl: "Requirements goedkeuren", en: "Approve requirements" },
+  { id: "rules", nl: "Business rules bevestigen", en: "Confirm business rules" },
+  { id: "review", nl: "Review business case", en: "Business case review" },
+  { id: "besluit", nl: "Besluit", en: "Decision" },
+];
+const BA_SH_SCHEMA = `{"stakeholders": [{"naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
+
+function baShNaam(s) { return (s.naam || "").trim() || (s.rol || "").trim() || "(zonder naam)"; }
+
+function baNieuweStakeholder(v = {}) {
+  return { id: crypto.randomUUID(), naam: "", rol: "", organisatie: "", soort: "stakeholder", categorie: "", invloed: "midden", belang: "midden", houding: "onbekend", behoeften: "", communicatie: "", raci: {}, laatstGeraadpleegd: "", sneeuwbalGesteld: false, sneeuwbalResultaat: "", ondersteuner: false, ronde: 1, ...v };
+}
+
+function baKwadrant(s) {
+  const hoogInv = s.invloed !== "laag", hoogBel = s.belang !== "laag";
+  if (hoogInv && hoogBel) return "nauw";
+  if (hoogInv) return "tevreden";
+  if (hoogBel) return "informeren";
+  return "monitoren";
+}
+const BA_KWADRANT_NAAM = { nauw: { nl: "nauw betrekken", en: "manage closely" }, tevreden: { nl: "tevreden houden", en: "keep satisfied" }, informeren: { nl: "informeren", en: "keep informed" }, monitoren: { nl: "monitoren", en: "monitor" } };
+
+// Controles op stakeholders en RACI-matrix. soort: "fout" (moet opgelost) of "open" (open punt).
+function baStakeholderControles(data, lang) {
+  const t = (nl, en) => (lang === "nl" ? nl : en);
+  const sh = data.stakeholders || [];
+  const uit = [];
+  if (sh.length === 0) return [{ soort: "open", tekst: t("Er zijn nog geen stakeholders vastgelegd.", "No stakeholders recorded yet.") }];
+  BA_RACI_ACTIVITEITEN.forEach(a => {
+    const letters = sh.map(s => s.raci?.[a.id] || "");
+    const aantalA = letters.filter(l => l === "A").length;
+    const aantalR = letters.filter(l => l === "R").length;
+    if (aantalA !== 1) uit.push({ soort: "fout", tekst: `${a[lang]}: ${t(`precies één A nodig (nu ${aantalA})`, `exactly one A needed (now ${aantalA})`)}` });
+    if (aantalR < 1) uit.push({ soort: "fout", tekst: `${a[lang]}: ${t("minstens één R nodig", "at least one R needed")}` });
+  });
+  sh.forEach(s => {
+    if (!BA_RACI_ACTIVITEITEN.some(a => s.raci?.[a.id])) uit.push({ soort: "fout", tekst: `${baShNaam(s)}: ${t("heeft nog geen rol in de RACI-matrix", "has no role in the RACI matrix yet")}` });
+    if (Object.values(s.raci || {}).includes("C") && !s.laatstGeraadpleegd) uit.push({ soort: "open", tekst: `${baShNaam(s)}: ${t("is C maar nog niet geraadpleegd", "is C but not yet consulted")}` });
+    if (!s.sneeuwbalGesteld) uit.push({ soort: "open", tekst: `${baShNaam(s)}: ${t("sneeuwbalvraag nog niet gesteld", "snowball question not yet asked")}` });
+  });
+  if (!data.identificatie?.ronde2Gedaan) uit.push({ soort: "open", tekst: t("Ronde 2 (brainstorm met het projectteam) is nog niet gedaan.", "Round 2 (team brainstorm) not done yet.") });
+  return uit;
+}
+
+function BaKeuze({ waarde, opties, lang, onChange, leeg }) {
+  return (
+    <select className="model-select ba-select" value={waarde} onChange={e => onChange(e.target.value)}>
+      {leeg && <option value="">{leeg}</option>}
+      {opties.map(o => typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.id} value={o.id}>{o[lang]}</option>)}
+    </select>
+  );
+}
+
+function BaStakeholderKaart({ s, lang, open, onToggle, onWijzig, onVerwijder }) {
+  const t = (nl, en) => (lang === "nl" ? nl : en);
+  const w = (veld, waarde) => onWijzig({ ...s, [veld]: waarde });
+  return (
+    <div className="ba-kaart">
+      <div className="ba-kaart-kop" style={{ cursor: "pointer" }} onClick={onToggle}>
+        <span>{open ? "▾" : "▸"}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <strong>{baShNaam(s)}</strong>
+          <div className="session-meta">{BA_SH_SOORTEN.find(x => x.id === s.soort)?.[lang]}{s.categorie ? ` · ${s.categorie}` : ""} · {BA_KWADRANT_NAAM[baKwadrant(s)][lang]}</div>
+        </div>
+        {s.ondersteuner && <span className="session-badge">👍 {t("ondersteuner", "backer")}</span>}
+        {s.sneeuwbalGesteld && <span className="session-badge">❄️ ✓</span>}
+      </div>
+      {open && (
+        <div className="ba-kaart-body">
+          <div className="ba-twee">
+            <div><label className="ba-label">{t("Naam (optioneel, een rol is genoeg)", "Name (optional, a role is enough)")}</label><input className="input" value={s.naam} onChange={e => w("naam", e.target.value.slice(0, 200))} /></div>
+            <div><label className="ba-label">{t("Rol", "Role")}</label><input className="input" value={s.rol} onChange={e => w("rol", e.target.value.slice(0, 200))} /></div>
+          </div>
+          <label className="ba-label">{t("Organisatie of afdeling", "Organisation or department")}</label>
+          <input className="input" value={s.organisatie} onChange={e => w("organisatie", e.target.value.slice(0, 200))} />
+          <div className="ba-twee">
+            <div><label className="ba-label">{t("Soort", "Type")}</label><BaKeuze waarde={s.soort} opties={BA_SH_SOORTEN} lang={lang} onChange={v => w("soort", v)} /></div>
+            <div><label className="ba-label">{t("Categorie", "Category")}</label><BaKeuze waarde={s.categorie} opties={BA_SH_CATEGORIEEN} lang={lang} leeg="–" onChange={v => w("categorie", v)} /></div>
+          </div>
+          <div className="ba-drie">
+            <div><label className="ba-label">{t("Invloed", "Influence")}</label><BaKeuze waarde={s.invloed} opties={BA_NIVEAUS} lang={lang} onChange={v => w("invloed", v)} /></div>
+            <div><label className="ba-label">{t("Belang", "Interest")}</label><BaKeuze waarde={s.belang} opties={BA_NIVEAUS} lang={lang} onChange={v => w("belang", v)} /></div>
+            <div><label className="ba-label">{t("Houding", "Attitude")}</label><BaKeuze waarde={s.houding} opties={BA_HOUDINGEN} lang={lang} onChange={v => w("houding", v)} /></div>
+          </div>
+          <label className="ba-label">{t("Behoeften en zorgen (hieruit ontstaan requirements)", "Needs and concerns (requirements come from these)")}</label>
+          <AutoGrow className="input-edit" value={s.behoeften} onChange={e => w("behoeften", e.target.value.slice(0, 5000))} />
+          <label className="ba-label">{t("Communicatie: hoe en hoe vaak betrek je deze stakeholder?", "Communication: how and how often do you involve this stakeholder?")}</label>
+          <AutoGrow className="input-edit" value={s.communicatie} onChange={e => w("communicatie", e.target.value.slice(0, 2000))} />
+          <div className="ba-twee">
+            <div>
+              <label className="ba-label">{t("Laatst geraadpleegd op", "Last consulted on")}</label>
+              <input className="input" type="date" value={s.laatstGeraadpleegd} onChange={e => w("laatstGeraadpleegd", e.target.value)} />
+            </div>
+            <div>
+              <label className="ba-label">{t("Gevonden in ronde", "Found in round")}</label>
+              <BaKeuze waarde={String(s.ronde)} opties={[{ id: "1", nl: "1 – eigen verkenning", en: "1 – own walkthrough" }, { id: "2", nl: "2 – brainstorm team", en: "2 – team brainstorm" }, { id: "3", nl: "3 – sneeuwbal", en: "3 – snowball" }]} lang={lang} onChange={v => w("ronde", Number(v))} />
+            </div>
+          </div>
+          <label className="ba-check"><input type="checkbox" checked={s.sneeuwbalGesteld} onChange={e => w("sneeuwbalGesteld", e.target.checked)} />{t("Sneeuwbalvraag gesteld: 'Wie hoort hier nog meer bij?'", "Snowball question asked: 'Who else should be involved?'")}</label>
+          {s.sneeuwbalGesteld && <><label className="ba-label">{t("Wat leverde die vraag op?", "What did it yield?")}</label><AutoGrow className="input-edit" value={s.sneeuwbalResultaat} onChange={e => w("sneeuwbalResultaat", e.target.value.slice(0, 2000))} /></>}
+          <label className="ba-check"><input type="checkbox" checked={s.ondersteuner} onChange={e => w("ondersteuner", e.target.checked)} />{t("Ondersteuner: heeft de business case vooraf onderschreven", "Backer: has endorsed the business case in advance")}</label>
+          <div className="input-row"><button className="btn btn-ghost btn-sm" onClick={onVerwijder}>🗑️ {t("Stakeholder verwijderen", "Delete stakeholder")}</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BaMatrix({ stakeholders, lang }) {
+  const t = (nl, en) => (lang === "nl" ? nl : en);
+  const rijen = ["hoog", "midden", "laag"], kolommen = ["laag", "midden", "hoog"];
+  const naam = id => BA_NIVEAUS.find(n => n.id === id)[lang];
+  return (
+    <div className="ba-matrix-wrap">
+      <div className="ba-matrix-as-y">{t("Invloed", "Influence")} ↑</div>
+      <div className="ba-matrix">
+        {rijen.map(r => kolommen.map(k => {
+          const kw = baKwadrant({ invloed: r, belang: k });
+          return (
+            <div key={r + k} className={`ba-matrix-cel kw-${kw}`}>
+              <div className="ba-matrix-label">{naam(r)} / {naam(k)} · {BA_KWADRANT_NAAM[kw][lang]}</div>
+              {stakeholders.filter(s => s.invloed === r && s.belang === k).map(s => <span key={s.id} className="ba-chip">{baShNaam(s)}</span>)}
+            </div>
+          );
+        }))}
+      </div>
+      <div className="ba-matrix-as-x">{t("Belang", "Interest")} →</div>
+    </div>
+  );
+}
+
+function BaRaci({ stakeholders, lang, onZet }) {
+  const t = (nl, en) => (lang === "nl" ? nl : en);
+  if (stakeholders.length === 0) return <p className="ba-hint">{t("Voeg eerst stakeholders toe.", "Add stakeholders first.")}</p>;
+  return (
+    <div className="ba-raci-scroll">
+      <table className="oq-table ba-raci">
+        <thead><tr><th>{t("Activiteit", "Activity")}</th>{stakeholders.map(s => <th key={s.id}>{baShNaam(s)}</th>)}</tr></thead>
+        <tbody>
+          {BA_RACI_ACTIVITEITEN.map(a => {
+            const letters = stakeholders.map(s => s.raci?.[a.id] || "");
+            const ok = letters.filter(l => l === "A").length === 1 && letters.includes("R");
+            return (
+              <tr key={a.id}>
+                <td className={ok ? "" : "ba-raci-fout"}>{ok ? "✓" : "⚠️"} {a[lang]}</td>
+                {stakeholders.map(s => (
+                  <td key={s.id}>
+                    <select className={`ba-raci-select l-${s.raci?.[a.id] || "leeg"}`} value={s.raci?.[a.id] || ""} onChange={e => onZet(s.id, a.id, e.target.value)}>
+                      <option value="">–</option><option value="R">R</option><option value="A">A</option><option value="C">C</option><option value="I">I</option>
+                    </select>
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="ba-hint">R = Responsible ({t("voert uit", "does the work")}) · A = Accountable ({t("eindverantwoordelijk, keurt goed; precies één", "accountable, approves; exactly one")}) · C = Consulted ({t("vooraf geraadpleegd", "consulted beforehand")}) · I = Informed ({t("achteraf geïnformeerd", "informed afterwards")})</p>
+    </div>
+  );
+}
+
+function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
+  const t = (nl, en) => (lang === "nl" ? nl : en);
+  const data = project.data;
+  const sh = data.stakeholders;
+  const [openId, setOpenId] = useState(null);
+  const [voorstellen, setVoorstellen] = useState([]);
+  const [bezig, setBezig] = useState(false);
+  const [fout, setFout] = useState(null);
+
+  const zetSh = nieuw => wijzigData(d => ({ ...d, stakeholders: d.stakeholders.map(x => x.id === nieuw.id ? nieuw : x) }));
+  const voegToe = v => {
+    const s = baNieuweStakeholder(v);
+    wijzigData(d => ({ ...d, stakeholders: [...d.stakeholders, s].slice(0, 200) }));
+    return s.id;
+  };
+  const verwijder = id => {
+    if (!confirm(t("Deze stakeholder verwijderen, inclusief de RACI-letters?", "Delete this stakeholder, including its RACI letters?"))) return;
+    wijzigData(d => ({ ...d, stakeholders: d.stakeholders.filter(x => x.id !== id) }));
+  };
+  const zetRaci = (shId, actId, letter) => wijzigData(d => ({ ...d, stakeholders: d.stakeholders.map(x => x.id === shId ? { ...x, raci: { ...x.raci, [actId]: letter } } : x) }));
+  const zetIdent = (veld, waarde) => wijzigData(d => ({ ...d, identificatie: { ...d.identificatie, [veld]: waarde } }));
+  const zetRonde1 = (id, waarde) => wijzigData(d => ({ ...d, identificatie: { ...d.identificatie, ronde1: { ...d.identificatie.ronde1, [id]: waarde } } }));
+
+  const s = v => (typeof v === "string" ? v.trim() : "");
+  const ontvangVoorstellen = json => {
+    const bestaand = new Set(sh.map(x => baShNaam(x).toLowerCase()));
+    const lijst = (Array.isArray(json.stakeholders) ? json.stakeholders : []).slice(0, 25).map(v => ({
+      id: crypto.randomUUID(),
+      waarde: {
+        naam: s(v?.naam).slice(0, 200), rol: s(v?.rol).slice(0, 200), organisatie: s(v?.organisatie).slice(0, 200),
+        soort: BA_SH_SOORTEN.some(x => x.id === v?.soort) ? v.soort : "stakeholder",
+        categorie: BA_SH_CATEGORIEEN.includes(v?.categorie) ? v.categorie : "",
+        invloed: BA_NIVEAUS.some(x => x.id === v?.invloed) ? v.invloed : "midden",
+        belang: BA_NIVEAUS.some(x => x.id === v?.belang) ? v.belang : "midden",
+        behoeften: s(v?.behoeften).slice(0, 5000),
+      },
+    })).filter(v => (v.waarde.naam || v.waarde.rol) && !bestaand.has(baShNaam(v.waarde).toLowerCase()));
+    setVoorstellen(lijst);
+    if (lijst.length === 0) setFout(t("AI vond geen nieuwe stakeholders.", "AI found no new stakeholders."));
+  };
+
+  const vergeten = async () => {
+    setBezig(true); setFout(null);
+    try {
+      const sys = lang === "nl"
+        ? `Je bent een ervaren business analist. Stel stakeholders voor die bij dit project vaak vergeten worden, zoals beheer, security officer, privacy officer, ketenpartners, leveranciers, de ondernemingsraad en mensen die de gegevens indirect gebruiken. Stel alleen rollen voor die nog niet in de lijst staan en die bij dit project passen. Geef per stakeholder een rol; een naam is niet nodig. Antwoord uitsluitend met geldige JSON volgens dit schema:\n${BA_SH_SCHEMA}`
+        : `You are an experienced business analyst. Suggest stakeholders often forgotten in this project (operations, security officer, privacy officer, chain partners, suppliers, works council, indirect data users). Only roles not yet listed and fitting this project. Reply only with valid JSON:\n${BA_SH_SCHEMA}`;
+      const notities = BA_RONDE1.map(v => data.identificatie.ronde1[v.id] ? `${v.nl}: ${data.identificatie.ronde1[v.id]}` : "").filter(Boolean).join("\n");
+      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: `${baContext(project)}\n${notities}` }], max_tokens: 1500 });
+      onGebruik(gebruik, "stakeholders");
+      ontvangVoorstellen(baParseJson(text));
+    } catch (e) { setFout(e.message); }
+    setBezig(false);
+  };
+
+  const controles = baStakeholderControles(data, lang);
+  const fouten = controles.filter(c => c.soort === "fout"), open = controles.filter(c => c.soort === "open");
+
+  return (
+    <div>
+      <div className="doc-section">
+        <div className="doc-section-title">🔎 {t("Identificeren in drie rondes", "Identify in three rounds")}</div>
+        <p className="ba-hint" style={{ marginTop: 0 }}><strong>{t("Ronde 1", "Round 1")}</strong> — {t("loop zelf de scope en het proces door met deze zes vragen. Noteer wie er bij je opkomt.", "walk through the scope and process yourself with these six questions. Note who comes to mind.")}</p>
+        {BA_RONDE1.map(v => (
+          <div key={v.id}>
+            <label className="ba-label">{v[lang]} <span className="ba-vb">({t("bv.", "e.g.")} {v.vb})</span></label>
+            <AutoGrow className="input-edit" value={data.identificatie.ronde1[v.id] || ""} onChange={e => zetRonde1(v.id, e.target.value.slice(0, 2000))} />
+          </div>
+        ))}
+        <p className="ba-hint"><strong>{t("Ronde 2", "Round 2")}</strong> — {t("brainstorm met het projectteam.", "brainstorm with the project team.")}</p>
+        <label className="ba-check"><input type="checkbox" checked={!!data.identificatie.ronde2Gedaan} onChange={e => zetIdent("ronde2Gedaan", e.target.checked)} />{t("Brainstorm met het projectteam gedaan", "Team brainstorm done")}</label>
+        {data.identificatie.ronde2Gedaan && <AutoGrow className="input-edit" placeholder={t("Wat leverde de brainstorm op?", "What did the brainstorm yield?")} value={data.identificatie.ronde2Notities || ""} onChange={e => zetIdent("ronde2Notities", e.target.value.slice(0, 4000))} />}
+        <p className="ba-hint"><strong>{t("Ronde 3", "Round 3")}</strong> — {t("vraag elke stakeholder: 'Wie hoort hier nog meer bij?'. Vink dat per stakeholder af; het projectdashboard toont bij wie het nog openstaat.", "ask each stakeholder: 'Who else should be involved?'. Tick it per stakeholder; the dashboard shows where it is still open.")}</p>
+      </div>
+
+      <BaAiGesprek
+        stap={{ id: "stakeholders", naam: { nl: "Stakeholders", en: "Stakeholders" } }}
+        vragen={[...BA_RONDE1.map(v => v[lang]), t("Wie heb je nog niet genoemd die wel geraakt wordt of mee beslist?", "Who have you not mentioned yet who is affected or co-decides?")]}
+        schema={BA_SH_SCHEMA}
+        project={project} model={model} lang={lang}
+        berichten={data.gesprekken.stakeholders || []}
+        setBerichten={fn => wijzigData(d => ({ ...d, gesprekken: { ...d.gesprekken, stakeholders: fn(d.gesprekken.stakeholders || []) } }))}
+        onGebruik={g => onGebruik(g, "stakeholders")}
+        onVoorstellen={ontvangVoorstellen}
+      />
+
+      <div className="doc-section">
+        <div className="doc-section-title">👥 {t("Stakeholders", "Stakeholders")} ({sh.length})</div>
+        {sh.length === 0 && <p className="ba-hint" style={{ marginTop: 0 }}>{t("Nog geen stakeholders. Voeg ze toe, of gebruik het AI-gesprek.", "No stakeholders yet. Add them, or use the AI conversation.")}</p>}
+        {sh.map(x => <BaStakeholderKaart key={x.id} s={x} lang={lang} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} onWijzig={zetSh} onVerwijder={() => verwijder(x.id)} />)}
+        <div className="input-row">
+          <button className="add-row-btn" style={{ marginTop: 0 }} onClick={() => setOpenId(voegToe())}>+ {t("Stakeholder toevoegen", "Add stakeholder")}</button>
+          {!project.vertrouwelijk && <button className="btn btn-ghost btn-sm" disabled={bezig} onClick={vergeten}>{bezig ? "⏳" : "✨"} {t("Stel vergeten stakeholders voor", "Suggest forgotten stakeholders")}</button>}
+        </div>
+        {fout && <div className="ba-fout">{fout}</div>}
+      </div>
+
+      {voorstellen.length > 0 && (
+        <div className="doc-section">
+          <div className="doc-section-title">✨ {t("Voorstellen van AI", "AI proposals")} ({voorstellen.length})</div>
+          {voorstellen.map(v => (
+            <BaVoorstelKaart key={v.id} lang={lang} titel={baShNaam(v.waarde)}
+              inhoud={`${BA_SH_SOORTEN.find(x => x.id === v.waarde.soort)[lang]}${v.waarde.categorie ? " · " + v.waarde.categorie : ""} · ${t("invloed", "influence")} ${v.waarde.invloed} · ${t("belang", "interest")} ${v.waarde.belang}${v.waarde.behoeften ? "\n" + v.waarde.behoeften : ""}`}
+              onOvernemen={() => { voegToe({ ...v.waarde, ronde: 1 }); setVoorstellen(l => l.filter(x => x.id !== v.id)); }}
+              onNegeren={() => setVoorstellen(l => l.filter(x => x.id !== v.id))} />
+          ))}
+        </div>
+      )}
+
+      <div className="doc-section">
+        <div className="doc-section-title">🧭 {t("Invloed/belang-matrix", "Influence/interest grid")}</div>
+        <BaMatrix stakeholders={sh} lang={lang} />
+        <p className="ba-hint">{t("Pas invloed en belang aan op de kaart van een stakeholder.", "Change influence and interest on a stakeholder's card.")}</p>
+      </div>
+
+      <div className="doc-section">
+        <div className="doc-section-title">📋 {t("RACI-matrix", "RACI matrix")}</div>
+        <BaRaci stakeholders={sh} lang={lang} onZet={zetRaci} />
+      </div>
+
+      <div className="doc-section">
+        <div className="doc-section-title">✅ {t("Controles", "Checks")}</div>
+        {controles.length === 0
+          ? <p className="ba-ok">✓ {t("Alles in orde: elke activiteit heeft één A en minstens één R, iedereen heeft een rol, en alle C's en sneeuwbalvragen zijn afgerond.", "All good.")}</p>
+          : <>
+              {fouten.map((c, i) => <div key={"f" + i} className="ba-controle fout">⚠️ {c.tekst}</div>)}
+              {open.map((c, i) => <div key={"o" + i} className="ba-controle open">○ {c.tekst}</div>)}
+            </>}
+      </div>
+    </div>
+  );
+}

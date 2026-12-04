@@ -1,11 +1,12 @@
 // fix-31: module Business Analyse — projectenoverzicht, nieuw project met
 // opslagkeuze (cloud of lokaal bestand), openen van een lokaal bestand en het
-// projectdashboard met AI-kosten. De stappen zelf volgen in fix-32 en verder.
+// projectdashboard met AI-kosten.
+// fix-32: stappen Doel en succes en Stakeholders werkend, AI-gesprek per stap, open punten op het dashboard.
 
 const BA_STAPPEN = [
-  { id: "doel", naam: { nl: "Doel en succes", en: "Goal and success" }, fix: "fix-32",
+  { id: "doel", naam: { nl: "Doel en succes", en: "Goal and success" }, fix: null,
     uitleg: { nl: "De drie doelvragen, kerndoelen met nulmeting en streefwaarde.", en: "The three goal questions, key goals with baseline and target." } },
-  { id: "stakeholders", naam: { nl: "Stakeholders", en: "Stakeholders" }, fix: "fix-32",
+  { id: "stakeholders", naam: { nl: "Stakeholders", en: "Stakeholders" }, fix: null,
     uitleg: { nl: "Identificeren in drie rondes, typeren en de RACI-matrix.", en: "Identify in three rounds, classify and the RACI matrix." } },
   { id: "requirements", naam: { nl: "Requirements", en: "Requirements" }, fix: "fix-33 en fix-34",
     uitleg: { nl: "Verzamelen, analyseren, SMART-check en goedkeuring.", en: "Gather, analyse, SMART check and approval." } },
@@ -121,7 +122,7 @@ function BaAiKosten({ project, lang }) {
   );
 }
 
-function BusinessAnalyse({ user, lang, setFbError }) {
+function BusinessAnalyse({ user, lang, model, setFbError }) {
   const t = (nl, en) => (lang === "nl" ? nl : en);
   const [cloudProjecten, setCloudProjecten] = useState([]);
   const [toonNieuw, setToonNieuw] = useState(false);
@@ -132,6 +133,7 @@ function BusinessAnalyse({ user, lang, setFbError }) {
   const [bezig, setBezig] = useState(false);
   const [melding, setMelding] = useState(null);
   const [wwDialoog, setWwDialoog] = useState(null);
+  const [stap, setStap] = useState(null);
   const [, setPrijsVersie] = useState(0);
 
   useEffect(() => {
@@ -207,6 +209,28 @@ function BusinessAnalyse({ user, lang, setFbError }) {
     setGewijzigd(true);
   };
 
+  // fix-32: wijzigt de inhoud van de stappen en houdt de fase bij (REQ-004).
+  const wijzigData = fn => {
+    setProject(p => {
+      const data = fn(p.data);
+      return { ...p, data, fase: baDoelCompleet(data) ? "stakeholders" : "doel", gewijzigd: new Date().toISOString() };
+    });
+    setGewijzigd(true);
+  };
+
+  // fix-32: legt het gebruik van één AI-vraag vast (REQ-006).
+  const registreerAi = (gebruik, stapId) => {
+    const entry = { ...gebruik, stap: stapId };
+    setProject(p => {
+      const t0 = p.aiTotaal || {};
+      return { ...p, aiGebruik: [...(p.aiGebruik || []), entry].slice(-10000), aiTotaal: {
+        vragen: (t0.vragen || 0) + 1, inputTokens: (t0.inputTokens || 0) + entry.inputTokens,
+        outputTokens: (t0.outputTokens || 0) + entry.outputTokens, kostenEur: (t0.kostenEur || 0) + entry.kostenEur } };
+    });
+    if (project.opslag === "cloud") baCloud.logAiGebruik(project.id, entry).catch(e => fout(e, t("AI-gebruik vastleggen mislukt", "Recording AI usage failed")));
+    else setGewijzigd(true);
+  };
+
   const opslaan = async () => {
     setBezig(true);
     try {
@@ -225,7 +249,7 @@ function BusinessAnalyse({ user, lang, setFbError }) {
 
   const sluiten = () => {
     if (gewijzigd && !confirm(t("Er zijn wijzigingen die nog niet zijn opgeslagen. Toch sluiten?", "There are unsaved changes. Close anyway?"))) return;
-    setProject(null); setHandle(null); setWachtwoord(null); setGewijzigd(false);
+    setProject(null); setHandle(null); setWachtwoord(null); setGewijzigd(false); setStap(null);
   };
 
   const verwijderen = async () => {
@@ -301,6 +325,34 @@ function BusinessAnalyse({ user, lang, setFbError }) {
     </div>
   );
 
+  const controles = baStakeholderControles(project.data, lang);
+  const kerndoelOpen = (project.data.doel.kerndoelen || []).filter(k => !baKerndoelCompleet(k)).length;
+
+  if (stap) {
+    const huidige = BA_STAPPEN.find(s => s.id === stap);
+    return (
+      <div className="doc-view">
+        {dialoog}
+        <div className="doc-header">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => setStap(null)}>← {project.naam}</button>
+            <div className="doc-title" style={{ marginTop: ".6rem" }}>{huidige.naam[lang]}</div>
+            <div className="ba-badges">{gewijzigd && <span className="session-badge ba-niet-opgeslagen">● {t("niet opgeslagen", "not saved")}</span>}{project.vertrouwelijk && <span className="session-badge">🔒 {t("vertrouwelijk, AI uit", "confidential, AI off")}</span>}</div>
+          </div>
+          <button className="btn btn-primary btn-sm" onClick={opslaan} disabled={bezig}>{bezig ? "⏳" : "💾"} {t("Opslaan", "Save")}</button>
+        </div>
+        {melding && <div className="ba-melding">{melding}</div>}
+        {stap === "doel" && <BaDoelStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
+        {stap === "stakeholders" && <BaStakeholdersStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
+        <div className="input-row" style={{ marginTop: "1rem" }}>
+          <button className="btn btn-primary btn-sm" onClick={opslaan} disabled={bezig}>💾 {t("Opslaan", "Save")}</button>
+          {stap === "doel" && baDoelCompleet(project.data) && <button className="btn btn-ghost btn-sm" onClick={() => { setStap("stakeholders"); window.scrollTo(0, 0); }}>{t("Verder naar Stakeholders", "Continue to Stakeholders")} →</button>}
+          <button className="btn btn-ghost btn-sm" onClick={() => setStap(null)}>← {t("Terug naar het project", "Back to the project")}</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="doc-view">
       {dialoog}
@@ -338,18 +390,31 @@ function BusinessAnalyse({ user, lang, setFbError }) {
       <div className="doc-section">
         <div className="doc-section-title">🧭 {t("Stappen", "Steps")}</div>
         <div className="ba-stappen">
-          {BA_STAPPEN.map((s, i) => (
-            <div key={s.id} className="ba-stap">
+          {BA_STAPPEN.map((s, i) => {
+            const beschikbaar = !s.fix;
+            const geblokkeerd = s.id === "stakeholders" && !baDoelCompleet(project.data);
+            const klik = () => { if (!beschikbaar) return; if (geblokkeerd) return toonMelding(baDoelOntbreekt(project.data, lang) + " " + t("Vul eerst de startstap Doel en succes in.", "Complete the Goal and success step first.")); setStap(s.id); window.scrollTo(0, 0); };
+            return (
+            <div key={s.id} className={`ba-stap ${beschikbaar ? "klikbaar" : ""} ${geblokkeerd ? "geblokkeerd" : ""}`} onClick={klik}>
               <div className={`ba-stap-nr ${s.id === project.fase ? "huidig" : ""}`}>{i + 1}</div>
               <div style={{ flex: 1 }}>
                 <div className="ba-stap-naam">{s.naam[lang]}</div>
                 <div className="ba-stap-uitleg">{s.uitleg[lang]}</div>
               </div>
-              <span className="ba-stap-status">{t("volgt in", "coming in")} {s.fix}</span>
+              <span className="ba-stap-status">{s.fix ? `${t("volgt in", "coming in")} ${s.fix}` : geblokkeerd ? "🔒 " + t("eerst doel en succes", "goal first") : (s.id === "doel" && baDoelCompleet(project.data)) ? "✓ " + t("compleet", "complete") : t("openen", "open") + " →"}</span>
             </div>
-          ))}
+            );
+          })}
         </div>
         <p className="ba-hint">{t("Volgorde: eerst doel en succes, dan stakeholders, dan requirements. In elke stap kun je straks het AI-gesprek inroepen.", "Order: first goal and success, then stakeholders, then requirements. In each step you will be able to call in the AI conversation.")}</p>
+      </div>
+
+      <div className="doc-section">
+        <div className="doc-section-title">📌 {t("Open punten", "Open items")}</div>
+        {!baDoelCompleet(project.data) && <div className="ba-controle fout">⚠️ {baDoelOntbreekt(project.data, lang)}</div>}
+        {baDoelCompleet(project.data) && kerndoelOpen > 0 && <div className="ba-controle open">○ {kerndoelOpen} {t("kerndoel(en) nog onvolledig", "key goal(s) still incomplete")}</div>}
+        {baDoelCompleet(project.data) && controles.map((c, i) => <div key={i} className={`ba-controle ${c.soort}`}>{c.soort === "fout" ? "⚠️" : "○"} {c.tekst}</div>)}
+        {baDoelCompleet(project.data) && kerndoelOpen === 0 && controles.length === 0 && <p className="ba-ok">✓ {t("Geen open punten in de stappen tot nu toe.", "No open items in the steps so far.")}</p>}
       </div>
 
       <BaAiKosten project={project} lang={lang} />

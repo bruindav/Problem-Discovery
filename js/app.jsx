@@ -1,4 +1,5 @@
 // fix-31: hoofdcomponent App verplaatst uit index.html; schakelt tussen de modules Business Analyse en Problem Discovery.
+// fix-32: geeft het gekozen AI-model door aan Business Analyse.
 
 function App() {
   const [fbReady, setFbReady] = useState(!!window._fbReady);
@@ -630,7 +631,7 @@ Tot zo!`
         </div>
       )}
 
-      {module==="ba" && <BusinessAnalyse user={user} lang={lang} setFbError={setFbError} />}
+      {module==="ba" && <BusinessAnalyse user={user} lang={lang} model={model} setFbError={setFbError} />}
 
       {module==="pd" && view==="dashboard" && (
         <div className="dashboard">

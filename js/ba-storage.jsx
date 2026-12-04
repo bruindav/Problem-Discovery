@@ -14,7 +14,71 @@ const BA_MAX_TEKST = 20000;
 // { id, naam, omschrijving, opslag: "cloud"|"lokaal", vertrouwelijk, versleuteld,
 //   fase, aangemaakt, gewijzigd, eigenaar, members[],
 //   aiTotaal: { vragen, inputTokens, outputTokens, kostenEur },
-//   aiGebruik: [ { model, inputTokens, outputTokens, kostenUsd, kostenEur, stap, datum } ] }
+//   aiGebruik: [ { model, inputTokens, outputTokens, kostenUsd, kostenEur, stap, datum } ],
+//   data: { doel, stakeholders, identificatie, gesprekken } }   (fix-32)
+
+// fix-32: inhoud van de stappen. Zelfde vorm in de cloud (veld "data") en in het bestand.
+function baLeegData() {
+  return {
+    doel: { waarom: "", doelenEnRendement: "", succesVraag: "", kerndoelen: [] },
+    stakeholders: [],
+    identificatie: { ronde1: {}, ronde2Gedaan: false, ronde2Notities: "" },
+    gesprekken: {},
+  };
+}
+
+// fix-32: controleert en begrenst alles in "data" (security by design: ingelezen bestanden zijn niet te vertrouwen).
+function baNormaliseerData(d) {
+  const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+  const een = (v, toegestaan, standaard) => (toegestaan.includes(v) ? v : standaard);
+  const leeg = baLeegData();
+  if (!d || typeof d !== "object") return leeg;
+  const doel = d.doel || {};
+  const kerndoelen = Array.isArray(doel.kerndoelen) ? doel.kerndoelen.slice(0, 20).map(k => ({
+    id: str(k?.id, 80) || crypto.randomUUID(),
+    omschrijving: str(k?.omschrijving, 2000), succesmaat: str(k?.succesmaat, 2000),
+    nulmeting: str(k?.nulmeting, 500), streefwaarde: str(k?.streefwaarde, 500),
+    redenGeenNulmeting: str(k?.redenGeenNulmeting, 1000),
+  })) : [];
+  const niveaus = ["laag", "midden", "hoog"];
+  const letters = ["", "R", "A", "C", "I"];
+  const stakeholders = Array.isArray(d.stakeholders) ? d.stakeholders.slice(0, 200).map(x => {
+    const raci = {};
+    if (x?.raci && typeof x.raci === "object") Object.entries(x.raci).slice(0, 20).forEach(([k, v]) => { if (/^[a-zA-Z]{1,20}$/.test(k) && letters.includes(v)) raci[k] = v; });
+    return {
+      id: str(x?.id, 80) || crypto.randomUUID(),
+      naam: str(x?.naam, 200), rol: str(x?.rol, 200), organisatie: str(x?.organisatie, 200),
+      soort: een(x?.soort, ["stakeholder", "klant", "gebruiker"], "stakeholder"),
+      categorie: str(x?.categorie, 100),
+      invloed: een(x?.invloed, niveaus, "midden"), belang: een(x?.belang, niveaus, "midden"),
+      houding: een(x?.houding, ["onbekend", "voorstander", "neutraal", "tegenstander"], "onbekend"),
+      behoeften: str(x?.behoeften, 5000), communicatie: str(x?.communicatie, 2000),
+      raci,
+      laatstGeraadpleegd: /^\d{4}-\d{2}-\d{2}$/.test(x?.laatstGeraadpleegd || "") ? x.laatstGeraadpleegd : "",
+      sneeuwbalGesteld: x?.sneeuwbalGesteld === true, sneeuwbalResultaat: str(x?.sneeuwbalResultaat, 2000),
+      ondersteuner: x?.ondersteuner === true,
+      ronde: [1, 2, 3].includes(x?.ronde) ? x.ronde : 1,
+    };
+  }) : [];
+  const id = d.identificatie || {};
+  const ronde1 = {};
+  if (id.ronde1 && typeof id.ronde1 === "object") Object.entries(id.ronde1).slice(0, 10).forEach(([k, v]) => { if (/^[a-z]{1,20}$/.test(k)) ronde1[k] = str(v, 2000); });
+  const gesprekken = {};
+  if (d.gesprekken && typeof d.gesprekken === "object") Object.entries(d.gesprekken).slice(0, 10).forEach(([k, lijst]) => {
+    if (!/^[a-zA-Z]{1,20}$/.test(k) || !Array.isArray(lijst)) return;
+    gesprekken[k] = lijst.slice(-60).map(b => ({
+      rol: b?.rol === "ai" ? "ai" : "gebruiker",
+      tekst: str(b?.tekst, 8000),
+      ...(b?.gebruik ? { gebruik: { model: str(b.gebruik.model, 80), inputTokens: Number(b.gebruik.inputTokens) || 0, outputTokens: Number(b.gebruik.outputTokens) || 0, kostenEur: Number(b.gebruik.kostenEur) || 0 } } : {}),
+    }));
+  });
+  return {
+    doel: { waarom: str(doel.waarom, BA_MAX_TEKST), doelenEnRendement: str(doel.doelenEnRendement, BA_MAX_TEKST), succesVraag: str(doel.succesVraag, BA_MAX_TEKST), kerndoelen },
+    stakeholders,
+    identificatie: { ronde1, ronde2Gedaan: id.ronde2Gedaan === true, ronde2Notities: str(id.ronde2Notities, 4000) },
+    gesprekken,
+  };
+}
 
 function baNieuwProject({ naam, omschrijving, opslag, vertrouwelijk, versleuteld }, user) {
   const nu = new Date().toISOString();
@@ -32,6 +96,7 @@ function baNieuwProject({ naam, omschrijving, opslag, vertrouwelijk, versleuteld
     members: user?.email ? [user.email] : [],
     aiTotaal: { vragen: 0, inputTokens: 0, outputTokens: 0, kostenEur: 0 },
     aiGebruik: [],
+    data: baLeegData(),
   };
 }
 
@@ -67,6 +132,7 @@ function baNormaliseer(p) {
     members: Array.isArray(p.members) ? p.members.filter(m => typeof m === "string").slice(0, 50) : [],
     aiTotaal: { vragen: num(t.vragen), inputTokens: num(t.inputTokens), outputTokens: num(t.outputTokens), kostenEur: num(t.kostenEur) },
     aiGebruik: gebruik,
+    data: baNormaliseerData(p.data),
   };
 }
 
