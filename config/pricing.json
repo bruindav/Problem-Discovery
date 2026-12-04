@@ -1,0 +1,11 @@
+{
+  "_toelichting": "fix-31: tarieven voor de kostenweergave per AI-vraag. Prijzen in dollar per miljoen tokens. Controleer ze bij elke wijziging op https://platform.claude.com/docs/en/about-claude/pricing en pas de datum aan. usdNaarEur is de wisselkoers van 1 dollar naar euro.",
+  "gecontroleerd": "2026-12-04",
+  "bronTarieven": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "usdNaarEur": 0.915,
+  "bronWisselkoers": "EUR/USD rond 1,09 eind november 2026; met de hand bij te werken",
+  "modellen": {
+    "claude-haiku-5-5": { "in": 0.10, "out": 0.50, "grensLangePrompt": 100000, "inLang": 0.50, "outLang": 2.50 },
+    "claude-sonnet-5-5": { "in": 2.00, "out": 10.00 }
+  }
+}

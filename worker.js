@@ -53,8 +53,27 @@ export default {
         );
       }
 
+      // fix-31: begrens de grootte van een verzoek (security by design). Het
+      // antwoord van Anthropic bevat het tokengebruik ("usage"); dat sturen we
+      // ongewijzigd door, zodat de app de kosten per AI-vraag kan tonen. De
+      // Worker logt geen inhoud.
+      const MAX_BODY_BYTES = 400 * 1024;
+      const lengte = Number(request.headers.get("Content-Length") || 0);
+      if (lengte > MAX_BODY_BYTES) {
+        return new Response(
+          JSON.stringify({ error: "Verzoek is te groot." }),
+          { status: 413, headers: corsHeaders() }
+        );
+      }
+
       try {
         const body = await request.text();
+        if (body.length > MAX_BODY_BYTES) {
+          return new Response(
+            JSON.stringify({ error: "Verzoek is te groot." }),
+            { status: 413, headers: corsHeaders() }
+          );
+        }
         const upstream = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: {

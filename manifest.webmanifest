@@ -1,8 +1,9 @@
 {
+  "_fix": "fix-31: naam gewijzigd naar Business Analyse",
   "id": "/",
-  "name": "Problem Discovery",
-  "short_name": "Discovery",
-  "description": "Van interview tot feature-beschrijving: breng samen met je business owner het probleem scherp in beeld.",
+  "name": "Business Analyse",
+  "short_name": "Business Analyse",
+  "description": "Business analyse per project: doel en succes, stakeholders, requirements, business rules en business case.",
   "lang": "nl",
   "dir": "ltr",
   "start_url": "/",
@@ -11,11 +12,34 @@
   "orientation": "portrait-primary",
   "background_color": "#141420",
   "theme_color": "#141420",
-  "categories": ["productivity", "business"],
+  "categories": [
+    "productivity",
+    "business"
+  ],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

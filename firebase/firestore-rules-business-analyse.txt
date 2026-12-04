@@ -1,0 +1,35 @@
+// fix-31: Firestore-beveiligingsregels voor de module Business Analyse.
+//
+// Zo voeg je ze toe:
+// 1. Open Firebase Console > project "problemanalyses" > Firestore Database > tabblad Regels.
+// 2. Plak de functie en het match-blok hieronder BINNEN het bestaande blok
+//    "match /databases/{database}/documents { ... }", naast de regels voor pd_sessions.
+// 3. Vul bij TOEGESTANE_ADRESSEN dezelfde e-mailadressen in als in de bestaande
+//    regels voor pd_sessions en in het Cloudflare-secret ALLOWED_EMAILS.
+//    (De adressen staan bewust niet in de repo.)
+// 4. Klik op Publiceren.
+
+function baIsToegestaan() {
+  return request.auth != null
+    && request.auth.token.email_verified == true
+    && request.auth.token.email.lower() in [/* TOEGESTANE_ADRESSEN, bv. 'naam@voorbeeld.nl' */];
+}
+
+match /ba_projects/{projectId} {
+  // Cloudprojecten zijn deelbaar tussen alle geautoriseerde accounts (net als pd_sessions sinds fix-24).
+  allow read, delete: if baIsToegestaan();
+  allow create, update: if baIsToegestaan()
+    && request.resource.data.opslag == 'cloud'
+    && request.resource.data.naam is string
+    && request.resource.data.naam.size() > 0
+    && request.resource.data.naam.size() <= 200
+    && request.resource.data.omschrijving is string
+    && request.resource.data.omschrijving.size() <= 20000;
+
+  // AI-gebruik is een logboek: alleen toevoegen, nooit wijzigen.
+  match /aiGebruik/{entryId} {
+    allow read, create: if baIsToegestaan();
+    allow update: if false;
+    allow delete: if baIsToegestaan(); // nodig om een project volledig te verwijderen
+  }
+}

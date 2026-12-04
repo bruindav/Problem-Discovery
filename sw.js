@@ -3,13 +3,22 @@
 // nieuwe fix direct de nieuwste versie (belangrijk voor het build-label) en
 // blijft de app-schil beschikbaar als de verbinding even wegvalt.
 // /api/* en alle externe domeinen (Firebase, CDN's) gaan nooit via de cache.
-const CACHE = "pd-shell-v1";
+// fix-31: nieuwe cache-naam en de opgesplitste bestanden (css/, js/, config/) in de app-schil.
+const CACHE = "pd-shell-v2";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/favicon.svg",
+  "/css/app.css",
+  "/css/business-analyse.css",
+  "/js/common.jsx",
+  "/js/pd-data.jsx",
+  "/js/ba-storage.jsx",
+  "/js/ba-app.jsx",
+  "/js/app.jsx",
+  "/config/pricing.json",
 ];
 
 self.addEventListener("install", (event) => {
