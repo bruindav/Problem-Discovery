@@ -1,0 +1,63 @@
+// fix-33: gedeelde testhulp. Opent de app met nagebootste Firebase, AI en CDN's,
+// en met nep-bestandskiezers zodat lokaal opslaan en openen testbaar is.
+import { Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HIER = dirname(fileURLToPath(import.meta.url));
+const NM = join(HIER, "..", "node_modules");
+const FAKE_FB = readFileSync(join(HIER, "fake-firebase.js"), "utf8");
+
+export type AiAanroep = { system: string; messages: { role: string; content: string }[] };
+
+// Antwoorden van de nagebootste AI, afhankelijk van de systeemprompt.
+function aiAntwoord(body: AiAanroep): string {
+  const s = body.system || "";
+  if (s.includes("Zet het gesprek om") && s.includes("Doel")) {
+    return JSON.stringify({ waarom: "Klanten wachten te lang", doelenEnRendement: "Snellere afhandeling", succesVraag: "Binnen 24 uur",
+      kerndoelen: [{ omschrijving: "Snellere afhandeling klantvragen", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur" }] });
+  }
+  if (s.includes("vergeten")) {
+    return JSON.stringify({ stakeholders: [{ naam: "", rol: "Privacy officer", organisatie: "", soort: "stakeholder", categorie: "Expert", invloed: "hoog", belang: "midden", behoeften: "AVG" }] });
+  }
+  return "Waarom is dit project goedgekeurd?";
+}
+
+export async function openApp(page: Page, aanroepen: AiAanroep[] = []) {
+  await page.addInitScript(() => {
+    window.confirm = () => true;
+    (window as any).showSaveFilePicker = async () => ({ createWritable: async () => { let b = ""; return { write: async (t: string) => { b += t; }, close: async () => { (window as any).__last = b; } }; } });
+    (window as any).showOpenFilePicker = async () => [{ getFile: async () => ({ text: async () => (window as any).__toOpen }) }];
+  });
+  await page.route("**/*", route => {
+    const u = route.request().url();
+    if (u.includes("/api/claude")) {
+      const body = JSON.parse(route.request().postData() || "{}");
+      aanroepen.push(body);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ content: [{ type: "text", text: aiAntwoord(body) }], usage: { input_tokens: 1200, output_tokens: 80 } }) });
+    }
+    if (u.includes("react-dom@18")) return route.fulfill({ path: join(NM, "react-dom/umd/react-dom.development.js"), contentType: "application/javascript" });
+    if (u.includes("react@18")) return route.fulfill({ path: join(NM, "react/umd/react.development.js"), contentType: "application/javascript" });
+    if (u.includes("@babel/standalone")) return route.fulfill({ path: join(NM, "@babel/standalone/babel.min.js"), contentType: "application/javascript" });
+    if (u.includes("jspdf")) return route.fulfill({ body: "window.jspdf={};", contentType: "application/javascript" });
+    if (u.includes("gstatic.com/firebasejs")) return route.fulfill({ body: FAKE_FB, contentType: "application/javascript" });
+    if (u.includes("fonts.googleapis")) return route.fulfill({ body: "", contentType: "text/css" });
+    if (u.endsWith("/sw.js")) return route.fulfill({ body: "", contentType: "application/javascript" });
+    return route.continue();
+  });
+  await page.goto("/index.html");
+  await page.getByText("Mijn projecten").waitFor({ timeout: 30_000 });
+}
+
+export async function nieuwCloudProject(page: Page, naam: string) {
+  await page.getByRole("button", { name: "+ Nieuw project" }).click();
+  await page.getByPlaceholder("bv. Digitale klantenservice").fill(naam);
+  await page.getByRole("button", { name: "Project aanmaken" }).click();
+  await page.getByText("Stappen").waitFor();
+}
+
+// Inhoud van de nagebootste Firestore.
+export async function store(page: Page): Promise<[string, any][]> {
+  return page.evaluate(() => JSON.parse(JSON.stringify([...(window as any).__store.entries()])));
+}

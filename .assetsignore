@@ -1,0 +1,8 @@
+# fix-33: bestanden die Cloudflare niet als website-bestand hoeft te serveren.
+e2e/
+node_modules/
+firebase/
+.git/
+.wrangler/
+worker.js
+wrangler.jsonc

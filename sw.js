@@ -5,7 +5,8 @@
 // /api/* en alle externe domeinen (Firebase, CDN's) gaan nooit via de cache.
 // fix-31: nieuwe cache-naam en de opgesplitste bestanden (css/, js/, config/) in de app-schil.
 // fix-32: nieuwe bestanden voor de stappen.
-const CACHE = "pd-shell-v3";
+// fix-33: testoverzicht.
+const CACHE = "pd-shell-v4";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -21,7 +22,9 @@ const SHELL = [
   "/js/ba-doel.jsx",
   "/js/ba-stakeholders.jsx",
   "/js/ba-app.jsx",
+  "/js/testoverzicht.jsx",
   "/js/app.jsx",
+  "/config/tests.json",
   "/config/pricing.json",
 ];
 

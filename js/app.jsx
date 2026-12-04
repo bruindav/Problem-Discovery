@@ -1,5 +1,6 @@
 // fix-31: hoofdcomponent App verplaatst uit index.html; schakelt tussen de modules Business Analyse en Problem Discovery.
 // fix-32: geeft het gekozen AI-model door aan Business Analyse.
+// fix-33: verborgen testoverzicht via lang drukken op het fixnummer.
 
 function App() {
   const [fbReady, setFbReady] = useState(!!window._fbReady);
@@ -55,6 +56,8 @@ function App() {
     window._pdInstallPrompt = null;
     setCanInstall(false);
   };
+  const [toonTests, setToonTests] = useState(false);
+  const langDrukken = useLangDrukken(() => setToonTests(true));
   const openInfo = (kind) => { setShowMenu(false); setInfoPage(kind); window.scrollTo(0, 0); };
 
   const MODELS = [
@@ -619,10 +622,13 @@ Tot zo!`
               <button className="side-menu-link" onClick={()=>openInfo("privacy")}>🔒 {t("Privacy","Privacy")}</button>
             </div>
             <button className="btn btn-ghost" onClick={()=>window._fbFns.signOut(window._fbAuth)}>{t("Uitloggen","Sign out")}</button>
-            <div className="side-menu-version">{APP_BUILD}</div>
+            {/* fix-33: lang drukken (of Enter ingedrukt houden) op het fixnummer opent het testoverzicht */}
+            <div className="side-menu-version" tabIndex={0} title={t("Versie","Version")} {...langDrukken}>{APP_BUILD}</div>
           </div>
         </>
       )}
+
+      {toonTests && <Testoverzicht lang={lang} onSluit={()=>setToonTests(false)} />}
 
       {fbError && (
         <div className="fb-error-banner">

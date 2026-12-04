@@ -79,3 +79,23 @@
 .ba-raci-select{background:#272738;color:#e8e8f0;border:1px solid #3a3a4e;border-radius:6px;padding:.2rem .3rem;font-family:monospace}
 .ba-raci-select.l-A{border-color:#6366f1;color:#c4c4f4}
 .ba-raci-select.l-R{border-color:#7fd4a8;color:#7fd4a8}
+/* fix-33: verborgen testoverzicht */
+.side-menu-version{cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.side-menu-version:focus{outline:1px dashed #3a3a4e}
+.to-modal{background:#1e1e2c;border:1px solid #3a3a4e;border-radius:16px;padding:1.4rem 1.3rem;width:100%;max-width:640px;max-height:88vh;max-height:88dvh;overflow-y:auto;position:relative}
+.to-sluit{position:absolute;top:1rem;right:1rem}
+.to-titel{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;margin:.2rem 0 .5rem}
+.to-intro{color:#b4b4c4;font-size:.95rem;margin-bottom:1rem}
+.to-fix{border:1px solid #3a3a4e;border-radius:14px;padding:1rem 1.1rem;margin-bottom:.9rem}
+.to-fix.huidig{border:2px solid #6366f1}
+.to-fix-kop{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.to-fix-nr{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem}
+.to-datum{color:#9a9aa8;font-size:.85rem}
+.to-deze{background:#6366f1;color:#fff;border-radius:999px;padding:.15rem .65rem;font-size:.78rem}
+.to-omschrijving{color:#c4c4d4;margin:.4rem 0 .6rem;line-height:1.5}
+.to-groep{margin-top:.7rem}
+.to-type{display:inline-block;border:1px solid #7fd4a8;color:#7fd4a8;border-radius:999px;padding:.1rem .6rem;font-size:.75rem}
+.to-bestand{font-family:monospace;font-size:.88rem;margin:.45rem 0 .25rem;display:flex;gap:.6rem;flex-wrap:wrap}
+.to-bestand a{color:#c4c4f4}
+.to-status{color:#9a9aa8}
+.to-groep ul{margin-left:1.2rem;color:#c4c4d4;font-size:.88rem;line-height:1.55}

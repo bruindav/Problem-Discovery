@@ -1,0 +1,14 @@
+{
+  "name": "business-analyse-e2e",
+  "private": true,
+  "type": "module",
+  "description": "fix-33: Playwright-tests (end-to-end) voor Business Analyse. Draaien: npm install && npx playwright test",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@babel/standalone": "8.1.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "^5.6.0"
+  }
+}

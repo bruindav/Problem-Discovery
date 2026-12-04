@@ -4,3 +4,8 @@
 !.dev.vars.example
 .env*
 !.env.example
+
+# fix-33: testomgeving
+node_modules/
+e2e/test-results/
+e2e/playwright-report/
