@@ -231,7 +231,7 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         ? `Je bent een ervaren business analist. Stel stakeholders voor die bij dit project vaak vergeten worden, zoals beheer, security officer, privacy officer, ketenpartners, leveranciers, de ondernemingsraad en mensen die de gegevens indirect gebruiken. Stel alleen rollen voor die nog niet in de lijst staan en die bij dit project passen. Geef per stakeholder een rol; een naam is niet nodig. Antwoord uitsluitend met geldige JSON volgens dit schema:\n${BA_SH_SCHEMA}`
         : `You are an experienced business analyst. Suggest stakeholders often forgotten in this project (operations, security officer, privacy officer, chain partners, suppliers, works council, indirect data users). Only roles not yet listed and fitting this project. Reply only with valid JSON:\n${BA_SH_SCHEMA}`;
       const notities = BA_RONDE1.map(v => data.identificatie.ronde1[v.id] ? `${v.nl}: ${data.identificatie.ronde1[v.id]}` : "").filter(Boolean).join("\n");
-      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: `${baContext(project)}\n${notities}` }], max_tokens: 1500 });
+      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: `${baContext(project)}\n${notities}` }], max_tokens: 6000 });
       onGebruik(gebruik, "stakeholders");
       ontvangVoorstellen(baParseJson(text));
     } catch (e) { setFout(e.message); }

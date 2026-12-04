@@ -242,7 +242,7 @@ function App() {
       const idToken = await window._fbAuth.currentUser.getIdToken();
       const resp = await fetch("/api/claude", {
         method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer "+idToken},
-        body: JSON.stringify({ model, max_tokens:1000, system:systemContext, messages:history })
+        body: JSON.stringify({ model, max_tokens:4000, system:systemContext, messages:history })
       });
       const data = await resp.json();
       const aiText = extractText(data);

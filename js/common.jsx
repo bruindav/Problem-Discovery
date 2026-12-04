@@ -46,7 +46,7 @@ function formatEuro(bedrag) {
 // fix-31: één plek om de AI aan te roepen via de Worker-proxy. Geeft naast de
 // tekst ook het gebruik terug (model, tokens, kosten), zodat elke module de
 // kosten per AI-vraag kan tonen en bewaren.
-async function callClaude({ model, system, messages, max_tokens = 1000 }) {
+async function callClaude({ model, system, messages, max_tokens = 4000 }) {
   const idToken = await window._fbAuth.currentUser.getIdToken();
   const resp = await fetch("/api/claude", {
     method: "POST",
@@ -56,6 +56,10 @@ async function callClaude({ model, system, messages, max_tokens = 1000 }) {
   const data = await resp.json();
   const text = extractText(data);
   if (!resp.ok || !text) {
+    // fix-33: duidelijke melding als het model zijn tokenbudget opmaakte aan denkwerk.
+    if (resp.ok && data.stop_reason === "max_tokens") {
+      throw new Error("Het AI-antwoord was te lang en is afgebroken voordat er tekst kwam. Probeer het opnieuw of stel een kortere vraag.");
+    }
     throw new Error(
       data.error?.message || data.error ||
       `Onverwacht antwoord (status ${resp.status}): ${JSON.stringify(data).slice(0, 300)}`

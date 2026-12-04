@@ -3,44 +3,72 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
-      "fix": "fix-33", "datum": "2026-12-04",
-      "omschrijving": "fixnummer in het menu, verborgen testoverzicht en Playwright-tests",
+      "fix": "fix-33",
+      "datum": "2026-12-04",
+      "omschrijving": "fixnummer in het menu, verborgen testoverzicht en Playwright-tests; AI-antwoorden niet meer afgebroken door denkwerk (ruimere tokenlimiet)",
       "groepen": [
-        { "type": "Playwright (end-to-end)", "bestand": "e2e/versie.spec.ts", "status": "nieuw", "tests": [
-          "het menu toont het fixnummer",
-          "lang drukken op het fixnummer opent het testoverzicht",
-          "ook met het toetsenbord: Enter ingedrukt houden",
-          "kort klikken opent het testoverzicht niet",
-          "elk testbestand in het overzicht bestaat in de repo"
-        ] }
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "het menu toont het fixnummer",
+            "lang drukken op het fixnummer opent het testoverzicht",
+            "ook met het toetsenbord: Enter ingedrukt houden",
+            "kort klikken opent het testoverzicht niet",
+            "elk testbestand in het overzicht bestaat in de repo"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/ai-antwoord.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "een AI-antwoord met denkwerk vóór de tekst wordt goed getoond",
+            "het AI-gesprek vraagt genoeg tokens zodat denkwerk past",
+            "een afgebroken antwoord geeft een duidelijke melding"
+          ]
+        }
       ]
     },
     {
-      "fix": "fix-32", "datum": "2026-12-04",
+      "fix": "fix-32",
+      "datum": "2026-12-04",
       "omschrijving": "startstap Doel en succes, Stakeholders met RACI-matrix en AI-gesprek per stap",
       "groepen": [
-        { "type": "Playwright (end-to-end)", "bestand": "e2e/doel-stakeholders.spec.ts", "status": "nieuw", "tests": [
-          "stakeholders zijn geblokkeerd zonder compleet kerndoel (REQ-004)",
-          "AI-gesprek: kosten per antwoord en voorstellen pas na Overnemen (REQ-005, REQ-006)",
-          "RACI-controle: precies één A en minstens één R per activiteit",
-          "AI-gebruik wordt per vraag vastgelegd en het totaal klopt",
-          "een vertrouwelijk project doet geen AI-aanroepen",
-          "een lokaal bestand bewaart doel en stakeholders"
-        ] }
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/doel-stakeholders.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "stakeholders zijn geblokkeerd zonder compleet kerndoel (REQ-004)",
+            "AI-gesprek: kosten per antwoord en voorstellen pas na Overnemen (REQ-005, REQ-006)",
+            "RACI-controle: precies één A en minstens één R per activiteit",
+            "AI-gebruik wordt per vraag vastgelegd en het totaal klopt",
+            "een vertrouwelijk project doet geen AI-aanroepen",
+            "een lokaal bestand bewaart doel en stakeholders"
+          ]
+        }
       ]
     },
     {
-      "fix": "fix-31", "datum": "2026-12-04",
+      "fix": "fix-31",
+      "datum": "2026-12-04",
       "omschrijving": "fundament: code per module, projecten in de cloud of als lokaal (versleuteld) bestand, kosten uit config",
       "groepen": [
-        { "type": "Playwright (end-to-end)", "bestand": "e2e/projecten.spec.ts", "status": "nieuw", "tests": [
-          "een cloudproject aanmaken, wijzigen en opslaan",
-          "een lokaal project wordt versleuteld opgeslagen en niet in de clouddatabase",
-          "een versleuteld bestand opent alleen met het juiste wachtwoord",
-          "een ongeldig bestand wordt geweigerd",
-          "de kosten worden berekend met de tarieven uit config/pricing.json",
-          "via het menu wissel je naar Problem Discovery"
-        ] }
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/projecten.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "een cloudproject aanmaken, wijzigen en opslaan",
+            "een lokaal project wordt versleuteld opgeslagen en niet in de clouddatabase",
+            "een versleuteld bestand opent alleen met het juiste wachtwoord",
+            "een ongeldig bestand wordt geweigerd",
+            "de kosten worden berekend met de tarieven uit config/pricing.json",
+            "via het menu wissel je naar Problem Discovery"
+          ]
+        }
       ]
     }
   ]

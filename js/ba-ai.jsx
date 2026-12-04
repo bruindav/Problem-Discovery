@@ -3,6 +3,7 @@
 // - 'Voorstellen maken' zet het gesprek om in voorstellen per veld; niets wordt opgeslagen zonder 'Overnemen'.
 // - Bij elk AI-antwoord staan model, tokens en kosten (REQ-006).
 // - Bij een vertrouwelijk project is het AI-gesprek uitgeschakeld (REQ-005).
+// fix-33: ruimere max_tokens, omdat het denkwerk van het model meetelt (anders bleef er geen tekst over).
 
 const BA_MAX_BERICHTEN = 60;
 
@@ -89,7 +90,7 @@ Rules: keep each message short (max 3 sentences, exactly one question); do not a
   const vraagAi = async lijst => {
     setBezig(true); setFout(null);
     try {
-      const { text, gebruik } = await callClaude({ model, system: systeem, messages: naarApi(lijst), max_tokens: 400 });
+      const { text, gebruik } = await callClaude({ model, system: systeem, messages: naarApi(lijst), max_tokens: 4000 });
       onGebruik(gebruik);
       setBerichten(() => [...lijst, { rol: "ai", tekst: text, gebruik }].slice(-BA_MAX_BERICHTEN));
     } catch (e) { setFout(e.message); }
@@ -113,7 +114,7 @@ Rules: keep each message short (max 3 sentences, exactly one question); do not a
       const sys = (lang === "nl"
         ? `Zet het gesprek om in voorstellen voor de stap "${stap.naam.nl}". Antwoord uitsluitend met geldige JSON volgens dit schema, zonder toelichting:\n${schema}\nGebruik alleen informatie uit het gesprek. Laat een veld leeg ("") als het niet besproken is. Verzin geen getallen.`
         : `Turn the conversation into proposals for the step "${stap.naam.en}". Reply only with valid JSON following this schema, without explanation:\n${schema}\nOnly use information from the conversation. Leave a field empty ("") if not discussed. Do not invent numbers.`);
-      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: transcript.slice(0, 30000) }], max_tokens: 2000 });
+      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: transcript.slice(0, 30000) }], max_tokens: 8000 });
       onGebruik(gebruik);
       onVoorstellen(baParseJson(text), gebruik);
     } catch (e) { setFout(e.message); }
