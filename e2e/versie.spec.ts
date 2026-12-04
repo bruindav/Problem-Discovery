@@ -6,7 +6,7 @@ test.describe("fix-33: fixnummer en testoverzicht", () => {
   test("het menu toont het fixnummer", async ({ page }) => {
     await openApp(page);
     await page.getByTitle("Menu").click();
-    await expect(page.locator(".side-menu-version")).toContainText("fix-34");
+    await expect(page.locator(".side-menu-version")).toContainText("fix-35");
   });
 
   test("lang drukken op het fixnummer opent het testoverzicht", async ({ page }) => {

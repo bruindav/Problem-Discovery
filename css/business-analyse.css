@@ -115,6 +115,26 @@
 @media(min-width:1000px){body.ba-ai-open .doc-view{margin-right:460px;margin-left:auto}}
 @media(max-width:700px){.ba-ai-paneel{top:auto;left:0;height:88vh;height:88dvh;width:100%;border-left:none;border-top:1px solid #3a3a4e;border-radius:16px 16px 0 0}}
 /* fix-34: naar-boven-knop links, en verborgen zolang de AI-assistent open is */
-.scroll-top-btn{left:1.1rem;right:auto}
+.scroll-top-btn{left:auto;right:1rem;width:40px;height:40px;font-size:1rem;opacity:.85} /* fix-35: terug naar rechts, kleiner */
+.doc-view,.dashboard{padding-bottom:6rem} /* fix-35: ruimte zodat de laatste knoppen boven de naar-boven-knop uitkomen */
 body.ba-ai-open .scroll-top-btn{display:none}
 .ba-schatting{font-size:.72rem;color:#7a7a88}
+/* fix-35: mobiel — niets mag de pagina breder maken dan het scherm */
+.doc-view,.doc-section,.ba-kaart,.ba-ai-balk{min-width:0;max-width:100%}
+.doc-section,.ba-kaart{overflow-wrap:anywhere}
+.ba-kaart-kop strong{display:block;overflow-wrap:anywhere}
+.ba-matrix{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ba-matrix-cel{min-width:0}
+.ba-chip{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.ba-matrix-wrap{grid-template-columns:auto minmax(0,1fr)}
+.ba-raci-scroll{max-width:100%;-webkit-overflow-scrolling:touch}
+.ba-raci th{white-space:normal;min-width:5.5rem;max-width:9rem;overflow-wrap:anywhere}
+@media(max-width:600px){
+  /* matrix onder elkaar: per vak een regel met label en namen; lege vakken klein */
+  .ba-matrix{grid-template-columns:1fr}
+  .ba-matrix-cel{min-height:0}
+  .ba-matrix-as-y,.ba-matrix-as-x{display:none}
+  .ba-matrix-wrap{grid-template-columns:1fr}
+  .ba-stap-status{white-space:normal}
+  .doc-header{flex-wrap:wrap}
+}

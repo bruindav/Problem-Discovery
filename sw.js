@@ -7,7 +7,8 @@
 // fix-32: nieuwe bestanden voor de stappen.
 // fix-33: testoverzicht.
 // fix-34: AI-assistent als paneel.
-const CACHE = "pd-shell-v5";
+// fix-35: mobiele weergave.
+const CACHE = "pd-shell-v6";
 const SHELL = [
   "/",
   "/manifest.webmanifest",

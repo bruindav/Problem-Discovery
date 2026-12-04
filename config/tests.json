@@ -3,6 +3,40 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-35",
+      "datum": "2026-12-04",
+      "omschrijving": "mobiel: matrix, stakeholderkaarten en RACI passen op het scherm; de pagina wordt niet meer breder dan je telefoon; naar-boven-knop terug naar rechts en kleiner, met ruimte onderaan de pagina",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/mobiel.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "met lange stakeholdernamen is de pagina op een telefoon niet breder dan het scherm",
+            "de invloed/belang-matrix staat op een telefoon onder elkaar",
+            "de naar-boven-knop bedekt de knop 'Stakeholder toevoegen' niet",
+            "de RACI-matrix scrollt binnen zijn eigen vak naar rechts"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/ai-assistent.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "de naar-boven-knop staat rechts en verdwijnt als de assistent open is"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-34",
       "datum": "2026-12-04",
       "omschrijving": "AI als assistent: '✨ Vraag AI' bij elke vraag en een paneel naast de vragen; naar-boven-knop uit de buurt van de verstuurknop",

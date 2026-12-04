@@ -42,14 +42,14 @@ test.describe("fix-34: AI-assistent", () => {
     await expect(page.locator(".ba-ai-paneel .ba-voorstel")).toHaveCount(4);
   });
 
-  test("de naar-boven-knop staat links en verdwijnt als de assistent open is", async ({ page }) => {
+  test("de naar-boven-knop staat rechts en verdwijnt als de assistent open is", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await openApp(page);
     await naarDoelStap(page);
     await page.mouse.wheel(0, 2000);
     const knop = page.locator(".scroll-top-btn");
     await expect(knop).toBeVisible();
-    expect((await knop.boundingBox())!.x).toBeLessThan(100);
+    expect((await knop.boundingBox())!.x).toBeGreaterThan(300);
     await page.locator(".ba-vraag-ai").first().click();
     await expect(knop).toBeHidden();
   });

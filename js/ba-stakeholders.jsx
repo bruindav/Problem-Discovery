@@ -1,5 +1,6 @@
 // fix-32: stap Stakeholders (B4): identificeren in drie rondes, typeren,
 // invloed/belang-matrix en RACI-matrix met controles.
+// fix-35: matrix en kaarten passen op een telefoonscherm.
 // fix-34: AI-assistent per vraag ('✨ Vraag AI') en via de balk bovenaan; voorstellen in het assistentpaneel.
 
 const BA_SH_SOORTEN = [
@@ -142,7 +143,7 @@ function BaMatrix({ stakeholders, lang }) {
           const kw = baKwadrant({ invloed: r, belang: k });
           return (
             <div key={r + k} className={`ba-matrix-cel kw-${kw}`}>
-              <div className="ba-matrix-label">{naam(r)} / {naam(k)} · {BA_KWADRANT_NAAM[kw][lang]}</div>
+              <div className="ba-matrix-label">{t("Invloed", "Influence")} {naam(r).toLowerCase()} / {t("belang", "interest")} {naam(k).toLowerCase()} · {BA_KWADRANT_NAAM[kw][lang]}</div>
               {stakeholders.filter(s => s.invloed === r && s.belang === k).map(s => <span key={s.id} className="ba-chip">{baShNaam(s)}</span>)}
             </div>
           );
