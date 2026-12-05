@@ -3,6 +3,40 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-40",
+      "datum": "2026-12-06",
+      "omschrijving": "geen dubbele of niet-genoemde stakeholders uit het AI-gesprek: varianten herkend (ook t.o.v. bestaande), citaat van de gebruiker verplicht, AI krijgt projectcontext",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/stakeholder-dubbel.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "varianten van dezelfde rol en niet-genoemde stakeholders vallen weg",
+            "een stakeholder die al bestaat wordt niet nog eens voorgesteld",
+            "de AI krijgt de bestaande stakeholders en de instructie om alleen genoemde stakeholders op te nemen",
+            "varianten worden herkend"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/stakeholder-gesprek.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "voorstellen bevatten antwoorden per vraag én stakeholders"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-39",
       "datum": "2026-12-05",
       "omschrijving": "RACI beter ondersteund: letters als vraag uitgelegd, per activiteit wat R en A betekenen (ⓘ), keuze R+A met open punt bij eigen werk goedkeuren, AI-voorstel per activiteit",

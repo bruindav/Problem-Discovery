@@ -1,3 +1,4 @@
+// fix-40: aantallen aangepast (variant en niet-genoemde stakeholder vallen weg).
 // fix-37: het AI-gesprek bij Stakeholders vult ook de antwoorden op de vragen van ronde 1.
 import { test, expect } from "@playwright/test";
 import { openApp, openProjectMetDoel } from "./support/app";
@@ -16,7 +17,7 @@ test.describe("fix-37: stakeholdergesprek vult de vragen", () => {
     await openProjectMetDoel(page);
     await gesprekMetVoorstellen(page);
     const paneel = page.locator(".ba-ai-paneel");
-    await expect(paneel.locator(".ba-voorstel")).toHaveCount(4);
+    await expect(paneel.locator(".ba-voorstel")).toHaveCount(5);
     await expect(paneel.locator(".ba-voorstel").first()).toContainText("Wie heeft baat bij het resultaat?");
     await expect(paneel).toContainText("Klantenservice");
   });
@@ -42,6 +43,6 @@ test.describe("fix-37: stakeholdergesprek vult de vragen", () => {
     await expect(velden.nth(0)).toHaveValue("Klanten die een vraag stellen");
     await expect(velden.nth(2)).toHaveValue("Medewerkers klantenservice");
     await expect(velden.nth(4)).toHaveValue("Directie");
-    await expect(page.locator(".ba-kaart")).toContainText("Klantenservice");
+    await expect(page.locator(".ba-kaart", { hasText: "Klantenservice" })).toHaveCount(1);
   });
 });

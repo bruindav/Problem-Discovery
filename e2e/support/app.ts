@@ -1,5 +1,6 @@
 // fix-33: gedeelde testhulp. Opent de app met nagebootste Firebase, AI en CDN's,
 // en met nep-bestandskiezers zodat lokaal opslaan en openen testbaar is.
+// fix-40: stakeholdervoorstellen met varianten en een niet-genoemde stakeholder.
 // fix-39: AI-mock voor het RACI-voorstel.
 // fix-37: AI-mock voor het stakeholdergesprek (ronde-1-antwoorden).
 import { Page } from "@playwright/test";
@@ -27,7 +28,13 @@ function aiAntwoord(body: AiAanroep): string {
   // fix-37: gesprek bij Stakeholders → antwoorden op ronde 1 én stakeholders
   if (s.includes("Zet het gesprek om") && s.includes("Stakeholders")) {
     return JSON.stringify({ ronde1: { baat: "Klanten die een vraag stellen", direct: "", verandert: "Medewerkers klantenservice", overheid: "", beslist: "Directie", belang: "" },
-      stakeholders: [{ naam: "", rol: "Klantenservice", organisatie: "", soort: "gebruiker", categorie: "Eindgebruiker", invloed: "midden", belang: "hoog", behoeften: "" }] });
+      // fix-40: met een variant, een niet-genoemde stakeholder en een die al bestaat (in de test)
+      stakeholders: [
+        { citaat: "Klanten hebben er baat bij", naam: "", rol: "Klantenservice", organisatie: "", soort: "gebruiker", categorie: "Eindgebruiker", invloed: "midden", belang: "hoog", behoeften: "" },
+        { citaat: "Klanten hebben er baat bij", naam: "", rol: "De klantenservice (team)", organisatie: "", soort: "gebruiker", categorie: "Eindgebruiker", invloed: "midden", belang: "hoog", behoeften: "" },
+        { citaat: "de medewerker die de sleuteluitgifte doet", naam: "", rol: "Medewerker sleuteluitgifte", organisatie: "", soort: "gebruiker", categorie: "Eindgebruiker", invloed: "laag", belang: "laag", behoeften: "" },
+        { citaat: "de directie beslist", naam: "", rol: "Directie", organisatie: "", soort: "klant", categorie: "Beslisser", invloed: "hoog", belang: "midden", behoeften: "" },
+      ] });
   }
   // fix-36: requirements uit tekst en analyse van de set
   if (s.includes("Haal uit de tekst")) {

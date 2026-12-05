@@ -3,6 +3,8 @@
 // - 'Voorstellen maken' zet het gesprek om in voorstellen per veld; niets wordt opgeslagen zonder 'Overnemen'.
 // - Bij elk AI-antwoord staan model, tokens en kosten (REQ-006).
 // - Bij een vertrouwelijk project is het AI-gesprek uitgeschakeld (REQ-005).
+// fix-40: 'Voorstellen maken' krijgt de projectcontext mee (o.a. bestaande stakeholders) en een
+//         optionele extra instructie per stap.
 // fix-35: assistent blijft bij dit project (geen uitweidingen over eerdere projecten), max. twee keer doorvragen per vraag.
 // fix-34: AI als assistent in een paneel, op te roepen per vraag.
 // fix-33: ruimere max_tokens, omdat het denkwerk van het model meetelt (anders bleef er geen tekst over).
@@ -68,7 +70,7 @@ function BaAiBalk({ lang, project, onOpen }) {
 // Het assistentpaneel voor één stap.
 // props: stap {id, naam}, vragen [tekst], schema, project, model, lang, berichten, setBerichten(fn),
 //        onGebruik(gebruik), onVoorstellen(obj), open, focus {tekst, n} | null, onSluit, children (voorstelkaarten)
-function BaAiGesprek({ stap, vragen, schema, project, model, lang, berichten, setBerichten, onGebruik, onVoorstellen, open, focus, onSluit, children }) {
+function BaAiGesprek({ stap, vragen, schema, instructie, project, model, lang, berichten, setBerichten, onGebruik, onVoorstellen, open, focus, onSluit, children }) {
   const t = (nl, en) => (lang === "nl" ? nl : en);
   const [invoer, setInvoer] = useState("");
   const [bezig, setBezig] = useState(false);
@@ -161,9 +163,10 @@ Rules: if the user asks for help with one specific question, focus on that quest
     try {
       const transcript = berichten.map(b => `${b.rol === "ai" ? "Analist" : "Gebruiker"}: ${b.tekst}`).join("\n");
       const sys = (lang === "nl"
-        ? `Zet het gesprek om in voorstellen voor de stap "${stap.naam.nl}". Antwoord uitsluitend met geldige JSON volgens dit schema, zonder toelichting:\n${schema}\nGebruik alleen informatie uit het gesprek. Laat een veld leeg ("") als het niet besproken is. Verzin geen getallen.`
-        : `Turn the conversation into proposals for the step "${stap.naam.en}". Reply only with valid JSON following this schema, without explanation:\n${schema}\nOnly use information from the conversation. Leave a field empty ("") if not discussed. Do not invent numbers.`);
-      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: transcript.slice(0, 30000) }], max_tokens: 8000 });
+        ? `Zet het gesprek om in voorstellen voor de stap "${stap.naam.nl}". Antwoord uitsluitend met geldige JSON volgens dit schema, zonder toelichting:\n${schema}\nGebruik alleen informatie uit het gesprek. Laat een veld leeg ("") als het niet besproken is. Verzin geen getallen.${instructie ? "\n" + instructie : ""}`
+        : `Turn the conversation into proposals for the step "${stap.naam.en}". Reply only with valid JSON following this schema, without explanation:\n${schema}\nOnly use information from the conversation. Leave a field empty ("") if not discussed. Do not invent numbers.${instructie ? "\n" + instructie : ""}`);
+      const inhoud = `${lang === "nl" ? "Projectcontext" : "Project context"}:\n${baContext(project)}\n\n${lang === "nl" ? "Gesprek" : "Conversation"}:\n${transcript.slice(0, 30000)}`;
+      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: inhoud }], max_tokens: 8000 });
       onGebruik(gebruik);
       onVoorstellen(baParseJson(text), gebruik);
     } catch (e) { setFout(e.message); }

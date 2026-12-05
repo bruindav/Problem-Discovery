@@ -1,6 +1,9 @@
 // fix-32: stap Stakeholders (B4): identificeren in drie rondes, typeren,
 // invloed/belang-matrix en RACI-matrix met controles.
 // fix-35: matrix en kaarten passen op een telefoonscherm.
+// fix-40: geen dubbele of niet-genoemde stakeholders meer uit het AI-gesprek: varianten van dezelfde rol
+//         worden herkend (ook t.o.v. bestaande stakeholders) en elk voorstel moet een citaat van de gebruiker
+//         uit het gesprek hebben.
 // fix-39: RACI beter ondersteund: letters als vraag uitgelegd, per activiteit wat R en A daar betekenen (ⓘ),
 //         nieuwe keuze R+A (doet het werk én besluit), open punt als iemand zijn eigen werk goedkeurt,
 //         en '✨' per activiteit: AI stelt de RACI-verdeling voor op basis van de stakeholders van dit project.
@@ -59,9 +62,33 @@ const BA_RACI_LETTERS = [
 ];
 const baIsA = l => l === "A" || l === "RA";
 const baIsR = l => l === "R" || l === "RA";
-// fix-37: schema voor het gesprek: antwoorden op ronde 1 én stakeholders.
-const BA_SH_GESPREK_SCHEMA = () => `{"ronde1": {${BA_RONDE1.map(v => `"${v.id}": "antwoord op '${v.nl}' in een of twee zinnen, of \"\" als niet besproken"`).join(", ")}}, "stakeholders": [{"naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
+// fix-37: schema voor het gesprek: antwoorden op ronde 1 én stakeholders. fix-40: citaat per stakeholder.
+const BA_SH_GESPREK_SCHEMA = () => `{"ronde1": {${BA_RONDE1.map(v => `"${v.id}": "antwoord op '${v.nl}' in een of twee zinnen, of \"\" als niet besproken"`).join(", ")}}, "stakeholders": [{"citaat": "de letterlijke woorden van de gebruiker waarin deze stakeholder genoemd wordt", "naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
 const BA_SH_SCHEMA = `{"stakeholders": [{"naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
+
+// fix-40: herkent varianten van dezelfde stakeholder ("Initiatiefnemer" / "De initiatiefnemer (Dave)",
+// "Collega die test" / "Testende collega", "Ontwikkelteam" / "het ontwikkelteam").
+const BA_STOPWOORDEN = new Set(["de", "het", "een", "die", "dat", "van", "voor", "en", "of", "met", "in", "op", "bij", "the", "a", "an", "of", "for", "and", "who", "that"]);
+function baShWoorden(tekst) {
+  return (tekst || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9à-ÿ]+/g, " ").split(" ").filter(w => w && !BA_STOPWOORDEN.has(w));
+}
+function baWoordGelijk(a, b) { return a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a))); }
+function baShLijktOp(a, b) {
+  const sleutels = x => [x.naam, x.rol].map(baShWoorden).filter(w => w.length > 0);
+  return sleutels(a).some(wa => sleutels(b).some(wb => {
+    const [klein, groot] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
+    if (klein.join(" ") === groot.join(" ")) return true;
+    if (klein.join("").length >= 5 && groot.join("").includes(klein.join(""))) return true;
+    return klein.every(w => groot.some(g => baWoordGelijk(w, g)));
+  }));
+}
+// fix-40: komt het citaat (grotendeels) voor in wat de gebruiker zei?
+function baCitaatKlopt(citaat, gebruikersTekst) {
+  const woorden = baShWoorden(citaat).filter(w => w.length > 2);
+  if (woorden.length === 0) return false;
+  const tekst = baShWoorden(gebruikersTekst);
+  return woorden.filter(w => tekst.some(t => baWoordGelijk(w, t))).length >= Math.ceil(woorden.length * 0.6);
+}
 
 function baShNaam(s) { return (s.naam || "").trim() || (s.rol || "").trim() || "(zonder naam)"; }
 
@@ -302,9 +329,10 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
   const zetRonde1 = (id, waarde) => wijzigData(d => ({ ...d, identificatie: { ...d.identificatie, ronde1: { ...d.identificatie.ronde1, [id]: waarde } } }));
 
   const s = v => (typeof v === "string" ? v.trim() : "");
-  const ontvangVoorstellen = json => {
-    const bestaand = new Set(sh.map(x => baShNaam(x).toLowerCase()));
-    const lijst = (Array.isArray(json.stakeholders) ? json.stakeholders : []).slice(0, 25).map(v => ({
+  const ontvangVoorstellen = (json, uitGesprek = false) => {
+    const gebruikersTekst = (data.gesprekken.stakeholders || []).filter(b => b.rol !== "ai").map(b => b.tekst).join("\n");
+    const ruw = (Array.isArray(json.stakeholders) ? json.stakeholders : []).slice(0, 25);
+    const lijst = ruw.filter(v => !uitGesprek || baCitaatKlopt(s(v?.citaat), gebruikersTekst)).map(v => ({
       id: crypto.randomUUID(),
       waarde: {
         naam: s(v?.naam).slice(0, 200), rol: s(v?.rol).slice(0, 200), organisatie: s(v?.organisatie).slice(0, 200),
@@ -314,7 +342,9 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         belang: BA_NIVEAUS.some(x => x.id === v?.belang) ? v.belang : "midden",
         behoeften: s(v?.behoeften).slice(0, 5000),
       },
-    })).filter(v => (v.waarde.naam || v.waarde.rol) && !bestaand.has(baShNaam(v.waarde).toLowerCase()));
+      citaat: s(v?.citaat).slice(0, 300),
+    })).filter(v => (v.waarde.naam || v.waarde.rol) && !sh.some(x => baShLijktOp(x, v.waarde)))
+      .filter((v, i, alle) => !alle.slice(0, i).some(w => baShLijktOp(w.waarde, v.waarde)));
     // fix-37: antwoorden op de vragen van ronde 1 (alleen als het voorstel iets toevoegt)
     const r1 = json && typeof json.ronde1 === "object" && json.ronde1 ? json.ronde1 : {};
     const antwoorden = BA_RONDE1.map(v => ({ id: crypto.randomUUID(), vraag: v, tekst: s(r1[v.id]).slice(0, 2000) }))
@@ -364,7 +394,7 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
       ))}
       {voorstellen.map(v => (
         <BaVoorstelKaart key={v.id} lang={lang} titel={baShNaam(v.waarde)}
-          inhoud={`${BA_SH_SOORTEN.find(x => x.id === v.waarde.soort)[lang]}${v.waarde.categorie ? " · " + v.waarde.categorie : ""} · ${t("invloed", "influence")} ${v.waarde.invloed} · ${t("belang", "interest")} ${v.waarde.belang}${v.waarde.behoeften ? "\n" + v.waarde.behoeften : ""}`}
+          inhoud={`${BA_SH_SOORTEN.find(x => x.id === v.waarde.soort)[lang]}${v.waarde.categorie ? " · " + v.waarde.categorie : ""} · ${t("invloed", "influence")} ${v.waarde.invloed} · ${t("belang", "interest")} ${v.waarde.belang}${v.waarde.behoeften ? "\n" + v.waarde.behoeften : ""}${v.citaat ? "\n" + t("Jij zei", "You said") + ": “" + v.citaat + "”" : ""}`}
           onOvernemen={() => { voegToe({ ...v.waarde, ronde: 1 }); setVoorstellen(l => l.filter(x => x.id !== v.id)); }}
           onNegeren={() => setVoorstellen(l => l.filter(x => x.id !== v.id))} />
       ))}
@@ -396,11 +426,12 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         stap={{ id: "stakeholders", naam: { nl: "Stakeholders", en: "Stakeholders" } }}
         vragen={[...BA_RONDE1.map(v => v[lang]), t("Wie heb je nog niet genoemd die wel geraakt wordt of mee beslist?", "Who have you not mentioned yet who is affected or co-decides?")]}
         schema={BA_SH_GESPREK_SCHEMA()}
+        instructie={t("Stakeholders: neem alleen stakeholders op die de gebruiker zelf in dit gesprek noemt voor dit project. Niet uit voorbeelden, niet uit vragen van de analist en niet uit andere projecten. Elke rol of persoon maar één keer: voeg varianten samen (bv. 'initiatiefnemer' en 'de initiatiefnemer (Dave)'). Sla stakeholders over die al in de projectcontext staan. Zet bij elke stakeholder in 'citaat' de letterlijke woorden van de gebruiker; kun je die niet vinden, laat de stakeholder dan weg.", "Stakeholders: only include stakeholders the user mentions in this conversation for this project. Not from examples, the analyst's questions or other projects. Each role or person once: merge variants. Skip stakeholders already in the project context. Put the user's literal words in 'citaat'; if you cannot find them, leave the stakeholder out.")}
         project={project} model={model} lang={lang}
         berichten={data.gesprekken.stakeholders || []}
         setBerichten={fn => wijzigData(d => ({ ...d, gesprekken: { ...d.gesprekken, stakeholders: fn(d.gesprekken.stakeholders || []) } }))}
         onGebruik={g => onGebruik(g, "stakeholders")}
-        onVoorstellen={ontvangVoorstellen}
+        onVoorstellen={json => ontvangVoorstellen(json, true)}
         open={ai.open} focus={ai.focus} onSluit={() => setAi({ open: false, focus: null })}
       >
         {aantalVoorstellen > 0 && voorstellenKaarten}
