@@ -138,3 +138,13 @@ body.ba-ai-open .scroll-top-btn{display:none}
   .ba-stap-status{white-space:normal}
   .doc-header{flex-wrap:wrap}
 }
+/* fix-36: requirements */
+.ba-req-code{font-family:monospace;color:#a78bfa;font-size:.85em;margin-right:.2rem}
+.ba-prio{font-size:.72rem;border-radius:999px;padding:.12rem .55rem;border:1px solid #3a3a4e;color:#9a9aa8;white-space:nowrap}
+.ba-prio.prio-Must{border-color:#f87171;color:#fca5a5}
+.ba-prio.prio-Should{border-color:#fbbf24;color:#fcd34d}
+.ba-prio.prio-Could{border-color:#7fd4a8;color:#7fd4a8}
+.ba-prio.prio-Wont{border-color:#6c6c7a;color:#9a9aa8}
+.ba-bronnen{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
+.ba-analyse{margin-top:.9rem;border-top:1px solid #272738;padding-top:.6rem}
+.ba-bevinding-soort{display:inline-block;font-size:.7rem;border:1px solid #4a4a68;color:#c4c4f4;border-radius:999px;padding:0 .45rem;margin-right:.3rem}

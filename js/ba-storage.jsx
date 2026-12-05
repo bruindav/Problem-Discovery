@@ -15,7 +15,7 @@ const BA_MAX_TEKST = 20000;
 //   fase, aangemaakt, gewijzigd, eigenaar, members[],
 //   aiTotaal: { vragen, inputTokens, outputTokens, kostenEur },
 //   aiGebruik: [ { model, inputTokens, outputTokens, kostenUsd, kostenEur, stap, datum } ],
-//   data: { doel, stakeholders, identificatie, gesprekken } }   (fix-32)
+//   data: { doel, stakeholders, identificatie, gesprekken, requirements, reqAnalyse } }   (fix-32, fix-36)
 
 // fix-32: inhoud van de stappen. Zelfde vorm in de cloud (veld "data") en in het bestand.
 function baLeegData() {
@@ -24,6 +24,8 @@ function baLeegData() {
     stakeholders: [],
     identificatie: { ronde1: {}, ronde2Gedaan: false, ronde2Notities: "" },
     gesprekken: {},
+    requirements: [],            // fix-36
+    reqAnalyse: null,            // fix-36: laatste AI-analyse van de set
   };
 }
 
@@ -72,7 +74,34 @@ function baNormaliseerData(d) {
       ...(b?.gebruik ? { gebruik: { model: str(b.gebruik.model, 80), inputTokens: Number(b.gebruik.inputTokens) || 0, outputTokens: Number(b.gebruik.outputTokens) || 0, kostenEur: Number(b.gebruik.kostenEur) || 0 } } : {}),
     }));
   });
+  // fix-36: requirements
+  const shIds = new Set(stakeholders.map(x => x.id));
+  const kdIds = new Set(kerndoelen.map(k => k.id));
+  const requirements = Array.isArray(d.requirements) ? d.requirements.slice(0, 1000).map(r => ({
+    id: str(r?.id, 80) || crypto.randomUUID(),
+    code: /^REQ-\d{3,4}$/.test(r?.code || "") ? r.code : "",
+    titel: str(r?.titel, 300),
+    beschrijving: str(r?.beschrijving, 5000),
+    soort: een(r?.soort, ["functioneel", "niet-functioneel"], "functioneel"),
+    prioriteit: een(r?.prioriteit, ["", "Must", "Should", "Could", "Won't"], ""),
+    status: een(r?.status, ["verzameld", "in analyse"], "verzameld"),
+    bronStakeholders: Array.isArray(r?.bronStakeholders) ? r.bronStakeholders.filter(id => shIds.has(id)).slice(0, 50) : [],
+    kerndoelId: kdIds.has(r?.kerndoelId) ? r.kerndoelId : "",
+    bron: str(r?.bron, 200),
+    aangemaakt: str(r?.aangemaakt, 40),
+  })) : [];
+  let volgnr = 0;
+  requirements.forEach(r => { const n = Number((r.code || "").slice(4)); if (n > volgnr) volgnr = n; });
+  requirements.forEach(r => { if (!r.code) r.code = "REQ-" + String(++volgnr).padStart(3, "0"); });
+  const ra = d.reqAnalyse;
+  const reqAnalyse = ra && typeof ra === "object" ? {
+    datum: str(ra.datum, 40),
+    bevindingen: Array.isArray(ra.bevindingen) ? ra.bevindingen.slice(0, 50).map(b => ({ soort: str(b?.soort, 40), tekst: str(b?.tekst, 1000), requirements: Array.isArray(b?.requirements) ? b.requirements.filter(c => typeof c === "string").slice(0, 20).map(c => c.slice(0, 12)) : [] })) : [],
+  } : null;
+
   return {
+    requirements,
+    reqAnalyse,
     doel: { waarom: str(doel.waarom, BA_MAX_TEKST), doelenEnRendement: str(doel.doelenEnRendement, BA_MAX_TEKST), succesVraag: str(doel.succesVraag, BA_MAX_TEKST), kerndoelen },
     stakeholders,
     identificatie: { ronde1, ronde2Gedaan: id.ronde2Gedaan === true, ronde2Notities: str(id.ronde2Notities, 4000) },

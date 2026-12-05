@@ -76,7 +76,7 @@ function BaKeuze({ waarde, opties, lang, onChange, leeg }) {
   );
 }
 
-function BaStakeholderKaart({ s, lang, open, onToggle, onWijzig, onVerwijder }) {
+function BaStakeholderKaart({ s, lang, open, onToggle, onWijzig, onVerwijder, onNieuweReq }) {
   const t = (nl, en) => (lang === "nl" ? nl : en);
   const w = (veld, waarde) => onWijzig({ ...s, [veld]: waarde });
   return (
@@ -124,7 +124,11 @@ function BaStakeholderKaart({ s, lang, open, onToggle, onWijzig, onVerwijder }) 
           <label className="ba-check"><input type="checkbox" checked={s.sneeuwbalGesteld} onChange={e => w("sneeuwbalGesteld", e.target.checked)} />{t("Sneeuwbalvraag gesteld: 'Wie hoort hier nog meer bij?'", "Snowball question asked: 'Who else should be involved?'")}</label>
           {s.sneeuwbalGesteld && <><label className="ba-label">{t("Wat leverde die vraag op?", "What did it yield?")}</label><AutoGrow className="input-edit" value={s.sneeuwbalResultaat} onChange={e => w("sneeuwbalResultaat", e.target.value.slice(0, 2000))} /></>}
           <label className="ba-check"><input type="checkbox" checked={s.ondersteuner} onChange={e => w("ondersteuner", e.target.checked)} />{t("Ondersteuner: heeft de business case vooraf onderschreven", "Backer: has endorsed the business case in advance")}</label>
-          <div className="input-row"><button className="btn btn-ghost btn-sm" onClick={onVerwijder}>🗑️ {t("Stakeholder verwijderen", "Delete stakeholder")}</button></div>
+          <div className="input-row">
+            {/* fix-36: requirement direct vanuit deze stakeholder, met deze stakeholder als bron */}
+            <button className="btn btn-ghost btn-sm" onClick={onNieuweReq}>+ {t("Requirement van deze stakeholder", "Requirement from this stakeholder")}</button>
+            <button className="btn btn-ghost btn-sm" onClick={onVerwijder}>🗑️ {t("Stakeholder verwijderen", "Delete stakeholder")}</button>
+          </div>
         </div>
       )}
     </div>
@@ -205,6 +209,14 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
   const verwijder = id => {
     if (!confirm(t("Deze stakeholder verwijderen, inclusief de RACI-letters?", "Delete this stakeholder, including its RACI letters?"))) return;
     wijzigData(d => ({ ...d, stakeholders: d.stakeholders.filter(x => x.id !== id) }));
+  };
+  const [reqMelding, setReqMelding] = useState(null);
+  const nieuweReq = sh => {
+    const titel = prompt(t(`Nieuwe requirement van ${baShNaam(sh)} — titel:`, `New requirement from ${baShNaam(sh)} — title:`), "");
+    if (!titel || !titel.trim()) return;
+    wijzigData(d => ({ ...d, requirements: [...d.requirements, baNieuweRequirement(d.requirements, { titel: titel.trim().slice(0, 300), bronStakeholders: [sh.id] })] }));
+    setReqMelding(t(`Requirement toegevoegd met ${baShNaam(sh)} als bron. Je vindt hem bij de stap Requirements.`, `Requirement added with ${baShNaam(sh)} as source. Find it in the Requirements step.`));
+    setTimeout(() => setReqMelding(null), 6000);
   };
   const zetRaci = (shId, actId, letter) => wijzigData(d => ({ ...d, stakeholders: d.stakeholders.map(x => x.id === shId ? { ...x, raci: { ...x.raci, [actId]: letter } } : x) }));
   const zetIdent = (veld, waarde) => wijzigData(d => ({ ...d, identificatie: { ...d.identificatie, [veld]: waarde } }));
@@ -292,12 +304,13 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
       <div className="doc-section">
         <div className="doc-section-title">👥 {t("Stakeholders", "Stakeholders")} ({sh.length})</div>
         {sh.length === 0 && <p className="ba-hint" style={{ marginTop: 0 }}>{t("Nog geen stakeholders. Voeg ze toe, of gebruik het AI-gesprek.", "No stakeholders yet. Add them, or use the AI conversation.")}</p>}
-        {sh.map(x => <BaStakeholderKaart key={x.id} s={x} lang={lang} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} onWijzig={zetSh} onVerwijder={() => verwijder(x.id)} />)}
+        {sh.map(x => <BaStakeholderKaart key={x.id} s={x} lang={lang} open={openId === x.id} onToggle={() => setOpenId(openId === x.id ? null : x.id)} onWijzig={zetSh} onVerwijder={() => verwijder(x.id)} onNieuweReq={() => nieuweReq(x)} />)}
         <div className="input-row">
           <button className="add-row-btn" style={{ marginTop: 0 }} onClick={() => setOpenId(voegToe())}>+ {t("Stakeholder toevoegen", "Add stakeholder")}</button>
           {!project.vertrouwelijk && <button className="btn btn-ghost btn-sm" disabled={bezig} onClick={vergeten}>{bezig ? "⏳" : "✨"} {t("Stel vergeten stakeholders voor", "Suggest forgotten stakeholders")}</button>}
         </div>
         {fout && <div className="ba-fout">{fout}</div>}
+        {reqMelding && <div className="ba-melding" style={{ marginTop: ".6rem" }}>{reqMelding}</div>}
       </div>
 
       {!ai.open && voorstellen.length > 0 && <div className="doc-section">{voorstellenKaarten}</div>}

@@ -3,6 +3,36 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-36",
+      "datum": "2026-12-05",
+      "omschrijving": "stap Requirements: snel invoeren, uit tekst halen, MoSCoW, bron-stakeholders en kerndoel koppelen, controles en AI-analyse van de set; requirement aanmaken vanuit een stakeholder",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/requirements.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "requirements zijn geblokkeerd zonder compleet kerndoel",
+            "snel invoeren geeft opeenvolgende codes REQ-001 en REQ-002",
+            "requirements uit geplakte tekst: voorstellen met gekoppelde bron, alles overnemen",
+            "een kerndoel zonder Must-requirement geeft een waarschuwing",
+            "de AI-analyse toont bevindingen en de kosten tellen mee bij Requirements",
+            "vanuit een stakeholder maak je een requirement met die stakeholder als bron",
+            "een lokaal bestand bewaart requirements; onbekende bronnen worden verwijderd",
+            "bij een vertrouwelijk project zijn er geen AI-knoppen bij Requirements"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-35",
       "datum": "2026-12-04",
       "omschrijving": "mobiel: matrix, stakeholderkaarten en RACI passen op het scherm; de pagina wordt niet meer breder dan je telefoon; naar-boven-knop terug naar rechts en kleiner, met ruimte onderaan de pagina; AI-assistent blijft bij dit project en vraagt per vraag hooguit twee keer door",

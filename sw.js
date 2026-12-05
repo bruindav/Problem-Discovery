@@ -8,7 +8,8 @@
 // fix-33: testoverzicht.
 // fix-34: AI-assistent als paneel.
 // fix-35: mobiele weergave.
-const CACHE = "pd-shell-v6";
+// fix-36: requirements.
+const CACHE = "pd-shell-v7";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -23,6 +24,7 @@ const SHELL = [
   "/js/ba-ai.jsx",
   "/js/ba-doel.jsx",
   "/js/ba-stakeholders.jsx",
+  "/js/ba-requirements.jsx",
   "/js/ba-app.jsx",
   "/js/testoverzicht.jsx",
   "/js/app.jsx",

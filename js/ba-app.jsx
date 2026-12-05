@@ -1,6 +1,7 @@
 // fix-31: module Business Analyse — projectenoverzicht, nieuw project met
 // opslagkeuze (cloud of lokaal bestand), openen van een lokaal bestand en het
 // projectdashboard met AI-kosten.
+// fix-36: stap Requirements (verzamelen en analyseren).
 // fix-32: stappen Doel en succes en Stakeholders werkend, AI-gesprek per stap, open punten op het dashboard.
 
 const BA_STAPPEN = [
@@ -8,11 +9,11 @@ const BA_STAPPEN = [
     uitleg: { nl: "De drie doelvragen, kerndoelen met nulmeting en streefwaarde.", en: "The three goal questions, key goals with baseline and target." } },
   { id: "stakeholders", naam: { nl: "Stakeholders", en: "Stakeholders" }, fix: null,
     uitleg: { nl: "Identificeren in drie rondes, typeren en de RACI-matrix.", en: "Identify in three rounds, classify and the RACI matrix." } },
-  { id: "requirements", naam: { nl: "Requirements", en: "Requirements" }, fix: "fix-33 en fix-34",
-    uitleg: { nl: "Verzamelen, analyseren, SMART-check en goedkeuring.", en: "Gather, analyse, SMART check and approval." } },
-  { id: "rules", naam: { nl: "Business rules", en: "Business rules" }, fix: "fix-35",
+  { id: "requirements", naam: { nl: "Requirements", en: "Requirements" }, fix: null,
+    uitleg: { nl: "Verzamelen en analyseren; SMART-check en goedkeuring volgen in fix-37.", en: "Gather and analyse; SMART check and approval follow in fix-37." } },
+  { id: "rules", naam: { nl: "Business rules", en: "Business rules" }, fix: "fix-38",
     uitleg: { nl: "Regels in Als/Dan-vorm, gekoppeld aan requirements.", en: "Rules in If/Then form, linked to requirements." } },
-  { id: "businesscase", naam: { nl: "Business case", en: "Business case" }, fix: "fix-36 t/m fix-38",
+  { id: "businesscase", naam: { nl: "Business case", en: "Business case" }, fix: "fix-39 t/m fix-41",
     uitleg: { nl: "Analyse, go/no-go, opties, schrijven, review en presenteren.", en: "Analysis, go/no-go, options, writing, review and presenting." } },
 ];
 
@@ -325,7 +326,7 @@ function BusinessAnalyse({ user, lang, model, setFbError }) {
     </div>
   );
 
-  const controles = baStakeholderControles(project.data, lang);
+  const controles = [...baStakeholderControles(project.data, lang), ...baRequirementControles(project.data, lang)]; // fix-36: ook requirements
   const kerndoelOpen = (project.data.doel.kerndoelen || []).filter(k => !baKerndoelCompleet(k)).length;
 
   if (stap) {
@@ -344,9 +345,11 @@ function BusinessAnalyse({ user, lang, model, setFbError }) {
         {melding && <div className="ba-melding">{melding}</div>}
         {stap === "doel" && <BaDoelStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
         {stap === "stakeholders" && <BaStakeholdersStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
+        {stap === "requirements" && <BaRequirementsStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
         <div className="input-row" style={{ marginTop: "1rem" }}>
           <button className="btn btn-primary btn-sm" onClick={opslaan} disabled={bezig}>💾 {t("Opslaan", "Save")}</button>
           {stap === "doel" && baDoelCompleet(project.data) && <button className="btn btn-ghost btn-sm" onClick={() => { setStap("stakeholders"); window.scrollTo(0, 0); }}>{t("Verder naar Stakeholders", "Continue to Stakeholders")} →</button>}
+          {stap === "stakeholders" && <button className="btn btn-ghost btn-sm" onClick={() => { setStap("requirements"); window.scrollTo(0, 0); }}>{t("Verder naar Requirements", "Continue to Requirements")} →</button>}
           <button className="btn btn-ghost btn-sm" onClick={() => setStap(null)}>← {t("Terug naar het project", "Back to the project")}</button>
         </div>
       </div>
@@ -392,7 +395,7 @@ function BusinessAnalyse({ user, lang, model, setFbError }) {
         <div className="ba-stappen">
           {BA_STAPPEN.map((s, i) => {
             const beschikbaar = !s.fix;
-            const geblokkeerd = s.id === "stakeholders" && !baDoelCompleet(project.data);
+            const geblokkeerd = s.id !== "doel" && !baDoelCompleet(project.data); // fix-36: ook requirements pas na doel en succes
             const klik = () => { if (!beschikbaar) return; if (geblokkeerd) return toonMelding(baDoelOntbreekt(project.data, lang) + " " + t("Vul eerst de startstap Doel en succes in.", "Complete the Goal and success step first.")); setStap(s.id); window.scrollTo(0, 0); };
             return (
             <div key={s.id} className={`ba-stap ${beschikbaar ? "klikbaar" : ""} ${geblokkeerd ? "geblokkeerd" : ""}`} onClick={klik}>

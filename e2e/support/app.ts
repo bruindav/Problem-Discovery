@@ -18,6 +18,16 @@ function aiAntwoord(body: AiAanroep): string {
     return JSON.stringify({ waarom: "Klanten wachten te lang", doelenEnRendement: "Snellere afhandeling", succesVraag: "Binnen 24 uur",
       kerndoelen: [{ omschrijving: "Snellere afhandeling klantvragen", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur" }] });
   }
+  // fix-36: requirements uit tekst en analyse van de set
+  if (s.includes("Haal uit de tekst")) {
+    return JSON.stringify({ requirements: [
+      { titel: "Klant ziet de status van zijn vraag", beschrijving: "", soort: "functioneel", prioriteit: "Must", bron: "Klantenservice" },
+      { titel: "Antwoord binnen 24 uur", beschrijving: "", soort: "niet-functioneel", prioriteit: "Should", bron: "Onbekende partij" },
+    ] });
+  }
+  if (s.includes("Analyseer de set requirements")) {
+    return JSON.stringify({ bevindingen: [{ soort: "dubbeling", tekst: "REQ-001 en REQ-002 beschrijven hetzelfde.", requirements: ["REQ-001", "REQ-002"] }] });
+  }
   if (s.includes("vergeten")) {
     return JSON.stringify({ stakeholders: [{ naam: "", rol: "Privacy officer", organisatie: "", soort: "stakeholder", categorie: "Expert", invloed: "hoog", belang: "midden", behoeften: "AVG" }] });
   }
@@ -55,6 +65,20 @@ export async function nieuwCloudProject(page: Page, naam: string) {
   await page.getByPlaceholder("bv. Digitale klantenservice").fill(naam);
   await page.getByRole("button", { name: "Project aanmaken" }).click();
   await page.getByText("Stappen").waitFor();
+}
+
+// fix-36: opent een lokaal project met een compleet kerndoel en de opgegeven stakeholders (rollen).
+export async function openProjectMetDoel(page: Page, rollen: string[] = [], extra: { vertrouwelijk?: boolean } = {}) {
+  const bestand = await page.evaluate(async ({ rollen, extra }) => {
+    const w = window as any;
+    const p = w.baNieuwProject({ naam: "Proef", opslag: "lokaal", vertrouwelijk: !!extra.vertrouwelijk }, { email: "t@t.nl" });
+    p.data.doel.kerndoelen = [{ id: "k1", omschrijving: "Snellere afhandeling", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur", redenGeenNulmeting: "" }];
+    p.data.stakeholders = rollen.map((r: string) => w.baNieuweStakeholder({ rol: r, soort: "gebruiker" }));
+    return w.baSerialiseer(p, null);
+  }, { rollen, extra });
+  await page.evaluate(t => ((window as any).__toOpen = t), bestand);
+  await page.getByRole("button", { name: "📂 Bestand openen" }).click();
+  await page.getByText("Open punten").waitFor();
 }
 
 // Inhoud van de nagebootste Firestore.
