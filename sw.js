@@ -10,7 +10,8 @@
 // fix-35: mobiele weergave.
 // fix-36: requirements.
 // fix-37: antwoorden op ronde-1-vragen uit het AI-gesprek.
-const CACHE = "pd-shell-v8";
+// fix-38: duidelijkere ronde-1-vraag.
+const CACHE = "pd-shell-v9";
 const SHELL = [
   "/",
   "/manifest.webmanifest",

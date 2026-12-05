@@ -3,6 +3,21 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-38",
+      "datum": "2026-12-05",
+      "omschrijving": "ronde-1-vraag 'Wie werkt direct met degenen die baat hebben?' duidelijker geformuleerd",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-37",
       "datum": "2026-12-05",
       "omschrijving": "bugfix stakeholders: 'Voorstellen maken' in het AI-gesprek vult nu ook de antwoorden op de zes vragen van ronde 1 (aanvullen, niet overschrijven); knop 'Alles overnemen'",

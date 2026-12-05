@@ -15,7 +15,8 @@ const BA_NIVEAUS = [{ id: "laag", nl: "Laag", en: "Low" }, { id: "midden", nl: "
 const BA_HOUDINGEN = [{ id: "onbekend", nl: "Onbekend", en: "Unknown" }, { id: "voorstander", nl: "Voorstander", en: "Supporter" }, { id: "neutraal", nl: "Neutraal", en: "Neutral" }, { id: "tegenstander", nl: "Tegenstander", en: "Opponent" }];
 const BA_RONDE1 = [
   { id: "baat", nl: "Wie heeft baat bij het resultaat?", en: "Who benefits from the result?", vb: "Gebruikers, klanten, burgers" },
-  { id: "direct", nl: "Wie werkt direct met degenen die baat hebben?", en: "Who works directly with those who benefit?", vb: "Leidinggevenden, ketenpartners" },
+  // fix-38: vraag 'direct' duidelijker geformuleerd.
+  { id: "direct", nl: "Wie heeft dagelijks contact met de mensen die er baat bij hebben, of helpt hen?", en: "Who is in daily contact with the people who benefit, or helps them?", vb: "hun leidinggevenden, collega's van de helpdesk, ketenpartners die met hen samenwerken" },
   { id: "verandert", nl: "Wiens werk, proces of werkplek verandert?", en: "Whose work, process or workplace changes?", vb: "Medewerkers, beheer, ondersteuning" },
   { id: "overheid", nl: "Welke overheid of toezichthouder speelt mee?", en: "Which government body or regulator is involved?", vb: "Ministerie, toezichthouder, gemeente" },
   { id: "beslist", nl: "Wie beslist en financiert?", en: "Who decides and funds?", vb: "Directie, opdrachtgever, budgethouder" },
