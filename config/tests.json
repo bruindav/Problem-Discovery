@@ -3,6 +3,33 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-39",
+      "datum": "2026-12-05",
+      "omschrijving": "RACI beter ondersteund: letters als vraag uitgelegd, per activiteit wat R en A betekenen (ⓘ), keuze R+A met open punt bij eigen werk goedkeuren, AI-voorstel per activiteit",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/raci.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "de letters worden als vraag uitgelegd en ⓘ toont wat R en A bij een activiteit betekenen",
+            "R+A telt als A en R; bij goedkeuren wordt het een open punt",
+            "AI stelt per activiteit een RACI-verdeling voor die je kunt overnemen",
+            "R+A blijft bewaard in een lokaal bestand; onbekende letters vervallen",
+            "bij een vertrouwelijk project is er geen AI-knop in de RACI-matrix"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-38",
       "datum": "2026-12-05",
       "omschrijving": "ronde-1-vraag 'Wie werkt direct met degenen die baat hebben?' duidelijker geformuleerd",

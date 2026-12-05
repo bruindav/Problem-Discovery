@@ -43,7 +43,7 @@ function baNormaliseerData(d) {
     redenGeenNulmeting: str(k?.redenGeenNulmeting, 1000),
   })) : [];
   const niveaus = ["laag", "midden", "hoog"];
-  const letters = ["", "R", "A", "C", "I"];
+  const letters = ["", "R", "A", "RA", "C", "I"]; // fix-39: RA = R+A
   const stakeholders = Array.isArray(d.stakeholders) ? d.stakeholders.slice(0, 200).map(x => {
     const raci = {};
     if (x?.raci && typeof x.raci === "object") Object.entries(x.raci).slice(0, 20).forEach(([k, v]) => { if (/^[a-zA-Z]{1,20}$/.test(k) && letters.includes(v)) raci[k] = v; });

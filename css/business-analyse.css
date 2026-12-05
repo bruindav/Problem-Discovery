@@ -148,3 +148,18 @@ body.ba-ai-open .scroll-top-btn{display:none}
 .ba-bronnen{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
 .ba-analyse{margin-top:.9rem;border-top:1px solid #272738;padding-top:.6rem}
 .ba-bevinding-soort{display:inline-block;font-size:.7rem;border:1px solid #4a4a68;color:#c4c4f4;border-radius:999px;padding:0 .45rem;margin-right:.3rem}
+
+/* fix-39: RACI-uitleg en AI-voorstel per activiteit */
+.ba-raci-legenda{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;font-size:.82rem;color:#b4b4c4;margin:0 0 .7rem}
+.ba-raci-letter{display:inline-block;min-width:2.1rem;text-align:center;font-family:monospace;border:1px solid #3a3a4e;border-radius:6px;padding:0 .25rem;color:#e8e8f0}
+.ba-raci-letter.l-A,.ba-raci-select.l-RA{border-color:#6366f1;color:#c4c4f4}
+.ba-raci-letter.l-R{border-color:#7fd4a8;color:#7fd4a8}
+.ba-raci-letter.l-RA{border-color:#ffcf70;color:#ffcf70}
+.ba-raci-select.l-RA{border-color:#ffcf70;color:#ffcf70}
+.ba-raci-act{white-space:normal !important;min-width:11rem}
+.ba-raci-actkop{display:flex;align-items:center;gap:.3rem}
+.ba-raci-actkop span{flex:1}
+.ba-raci-info{background:none;border:1px solid #3a3a4e;color:#b4b4c4;border-radius:50%;width:1.6rem;height:1.6rem;cursor:pointer;font-size:.8rem;line-height:1;flex:none}
+.ba-raci-info:hover,.ba-raci-info[aria-expanded=true]{border-color:#6366f1;color:#e8e8f0}
+.ba-raci-uitleg{font-size:.8rem;color:#c8c8d8;margin-top:.35rem;line-height:1.4;max-width:22rem}
+.ba-raci-uitleg strong{font-family:monospace;color:#e8e8f0;margin-right:.25rem}

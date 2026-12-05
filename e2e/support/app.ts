@@ -1,5 +1,6 @@
 // fix-33: gedeelde testhulp. Opent de app met nagebootste Firebase, AI en CDN's,
 // en met nep-bestandskiezers zodat lokaal opslaan en openen testbaar is.
+// fix-39: AI-mock voor het RACI-voorstel.
 // fix-37: AI-mock voor het stakeholdergesprek (ronde-1-antwoorden).
 import { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -18,6 +19,10 @@ function aiAntwoord(body: AiAanroep): string {
   if (s.includes("Zet het gesprek om") && s.includes("Doel")) {
     return JSON.stringify({ waarom: "Klanten wachten te lang", doelenEnRendement: "Snellere afhandeling", succesVraag: "Binnen 24 uur",
       kerndoelen: [{ omschrijving: "Snellere afhandeling klantvragen", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur" }] });
+  }
+  // fix-39: RACI-voorstel per activiteit
+  if (s.includes("RACI-verdeling")) {
+    return JSON.stringify({ toewijzing: [{ nr: 1, letter: "A" }, { nr: 2, letter: "R" }, { nr: 3, letter: "C" }], uitleg: "De epic owner geeft de goedkeuring; de analist haalt die op." });
   }
   // fix-37: gesprek bij Stakeholders → antwoorden op ronde 1 én stakeholders
   if (s.includes("Zet het gesprek om") && s.includes("Stakeholders")) {

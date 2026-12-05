@@ -1,6 +1,9 @@
 // fix-32: stap Stakeholders (B4): identificeren in drie rondes, typeren,
 // invloed/belang-matrix en RACI-matrix met controles.
 // fix-35: matrix en kaarten passen op een telefoonscherm.
+// fix-39: RACI beter ondersteund: letters als vraag uitgelegd, per activiteit wat R en A daar betekenen (ⓘ),
+//         nieuwe keuze R+A (doet het werk én besluit), open punt als iemand zijn eigen werk goedkeurt,
+//         en '✨' per activiteit: AI stelt de RACI-verdeling voor op basis van de stakeholders van dit project.
 // fix-37: 'Voorstellen maken' in het AI-gesprek vult ook de antwoorden op de zes vragen van ronde 1
 //         (voorstellen per vraag; aanvullen, niet overschrijven). 'Alles overnemen' voor alle voorstellen.
 // fix-34: AI-assistent per vraag ('✨ Vraag AI') en via de balk bovenaan; voorstellen in het assistentpaneel.
@@ -22,15 +25,40 @@ const BA_RONDE1 = [
   { id: "beslist", nl: "Wie beslist en financiert?", en: "Who decides and funds?", vb: "Directie, opdrachtgever, budgethouder" },
   { id: "belang", nl: "Wie heeft belang bij de uitkomst?", en: "Who has an interest in the outcome?", vb: "Omgeving, belangenorganisaties" },
 ];
+// fix-39: per activiteit wat R en A betekenen; toets = goedkeuring of besluit (R+A is dan een open punt).
 const BA_RACI_ACTIVITEITEN = [
-  { id: "analyse", nl: "Analyse", en: "Analysis" },
-  { id: "oplossingen", nl: "Oplossingen kiezen", en: "Choose solutions" },
-  { id: "reqOpstellen", nl: "Requirements opstellen", en: "Write requirements" },
-  { id: "reqGoedkeuren", nl: "Requirements goedkeuren", en: "Approve requirements" },
-  { id: "rules", nl: "Business rules bevestigen", en: "Confirm business rules" },
-  { id: "review", nl: "Review business case", en: "Business case review" },
-  { id: "besluit", nl: "Besluit", en: "Decision" },
+  { id: "analyse", nl: "Analyse", en: "Analysis",
+    r: { nl: "voert de analyse uit (meestal de business analist)", en: "carries out the analysis (usually the business analyst)" },
+    a: { nl: "is eigenaar van de analyse en accepteert het resultaat (meestal opdrachtgever of epic owner)", en: "owns the analysis and accepts the result (usually sponsor or epic owner)" } },
+  { id: "oplossingen", nl: "Oplossingen kiezen", en: "Choose solutions",
+    r: { nl: "werkt de opties uit en zet ze naast elkaar (analist, architect)", en: "works out the options and compares them (analyst, architect)" },
+    a: { nl: "kiest de oplossing (opdrachtgever of epic owner)", en: "chooses the solution (sponsor or epic owner)" } },
+  { id: "reqOpstellen", nl: "Requirements opstellen", en: "Write requirements",
+    r: { nl: "schrijft de requirements (meestal de analist)", en: "writes the requirements (usually the analyst)" },
+    a: { nl: "is eigenaar van de set requirements (product owner of epic owner)", en: "owns the set of requirements (product or epic owner)" } },
+  { id: "reqGoedkeuren", nl: "Requirements goedkeuren", en: "Approve requirements", toets: true,
+    r: { nl: "haalt de goedkeuring op: organiseert de ronde, verwerkt commentaar en legt de goedkeuring vast (meestal de analist)", en: "obtains approval: organises the round, processes comments and records the approval (usually the analyst)" },
+    a: { nl: "geeft de goedkeuring (opdrachtgever of epic owner)", en: "gives the approval (sponsor or epic owner)" } },
+  { id: "rules", nl: "Business rules bevestigen", en: "Confirm business rules", toets: true,
+    r: { nl: "legt de regels vast en laat ze bevestigen (meestal de analist)", en: "records the rules and has them confirmed (usually the analyst)" },
+    a: { nl: "bevestigt dat de regels kloppen (eigenaar van het proces of het beleid)", en: "confirms the rules are correct (owner of the process or policy)" } },
+  { id: "review", nl: "Review business case", en: "Business case review", toets: true,
+    r: { nl: "organiseert de review en verwerkt de opmerkingen (meestal de analist)", en: "organises the review and processes the comments (usually the analyst)" },
+    a: { nl: "accepteert de business case na de review (opdrachtgever)", en: "accepts the business case after review (sponsor)" } },
+  { id: "besluit", nl: "Besluit", en: "Decision", toets: true,
+    r: { nl: "bereidt het besluit voor en presenteert (analist of projectleider)", en: "prepares and presents the decision (analyst or project lead)" },
+    a: { nl: "neemt het go/no-go-besluit (opdrachtgever of budgethouder)", en: "takes the go/no-go decision (sponsor or budget holder)" } },
 ];
+// fix-39: betekenis van de letters, als vraag.
+const BA_RACI_LETTERS = [
+  { id: "R", nl: "Wie doet het werk?", en: "Who does the work?" },
+  { id: "A", nl: "Wie besluit of tekent af? Precies één per activiteit.", en: "Who decides or signs off? Exactly one per activity." },
+  { id: "RA", label: "R+A", nl: "Doet het werk én besluit zelf.", en: "Does the work and decides." },
+  { id: "C", nl: "Wie moet vooraf meedenken?", en: "Who must be consulted beforehand?" },
+  { id: "I", nl: "Wie hoort het achteraf?", en: "Who is informed afterwards?" },
+];
+const baIsA = l => l === "A" || l === "RA";
+const baIsR = l => l === "R" || l === "RA";
 // fix-37: schema voor het gesprek: antwoorden op ronde 1 én stakeholders.
 const BA_SH_GESPREK_SCHEMA = () => `{"ronde1": {${BA_RONDE1.map(v => `"${v.id}": "antwoord op '${v.nl}' in een of twee zinnen, of \"\" als niet besproken"`).join(", ")}}, "stakeholders": [{"naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
 const BA_SH_SCHEMA = `{"stakeholders": [{"naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
@@ -58,10 +86,12 @@ function baStakeholderControles(data, lang) {
   if (sh.length === 0) return [{ soort: "open", tekst: t("Er zijn nog geen stakeholders vastgelegd.", "No stakeholders recorded yet.") }];
   BA_RACI_ACTIVITEITEN.forEach(a => {
     const letters = sh.map(s => s.raci?.[a.id] || "");
-    const aantalA = letters.filter(l => l === "A").length;
-    const aantalR = letters.filter(l => l === "R").length;
+    const aantalA = letters.filter(baIsA).length;
+    const aantalR = letters.filter(baIsR).length;
     if (aantalA !== 1) uit.push({ soort: "fout", tekst: `${a[lang]}: ${t(`precies één A nodig (nu ${aantalA})`, `exactly one A needed (now ${aantalA})`)}` });
     if (aantalR < 1) uit.push({ soort: "fout", tekst: `${a[lang]}: ${t("minstens één R nodig", "at least one R needed")}` });
+    // fix-39: wie zijn eigen werk goedkeurt, is een open punt (soms bewust, bv. als één persoon alle rollen heeft).
+    if (a.toets) sh.filter(s => s.raci?.[a.id] === "RA").forEach(s => uit.push({ soort: "open", tekst: `${a[lang]}: ${t(`${baShNaam(s)} doet het werk én keurt het zelf goed (R+A). Is dat bewust? Liever laat iemand anders besluiten.`, `${baShNaam(s)} does the work and approves it (R+A). Intentional? Preferably someone else decides.`)}` }));
   });
   sh.forEach(s => {
     if (!BA_RACI_ACTIVITEITEN.some(a => s.raci?.[a.id])) uit.push({ soort: "fout", tekst: `${baShNaam(s)}: ${t("heeft nog geen rol in de RACI-matrix", "has no role in the RACI matrix yet")}` });
@@ -163,24 +193,38 @@ function BaMatrix({ stakeholders, lang }) {
   );
 }
 
-function BaRaci({ stakeholders, lang, onZet }) {
+function BaRaci({ stakeholders, lang, onZet, aiAan, aiBezig, onVraagAi }) {
   const t = (nl, en) => (lang === "nl" ? nl : en);
+  const [uitlegId, setUitlegId] = useState(null); // fix-39
   if (stakeholders.length === 0) return <p className="ba-hint">{t("Voeg eerst stakeholders toe.", "Add stakeholders first.")}</p>;
   return (
+    <>
+    <div className="ba-raci-legenda">
+      {BA_RACI_LETTERS.map(l => <div key={l.id}><span className={`ba-raci-letter l-${l.id}`}>{l.label || l.id}</span> {l[lang]}</div>)}
+    </div>
     <div className="ba-raci-scroll">
       <table className="oq-table ba-raci">
         <thead><tr><th>{t("Activiteit", "Activity")}</th>{stakeholders.map(s => <th key={s.id}>{baShNaam(s)}</th>)}</tr></thead>
         <tbody>
           {BA_RACI_ACTIVITEITEN.map(a => {
             const letters = stakeholders.map(s => s.raci?.[a.id] || "");
-            const ok = letters.filter(l => l === "A").length === 1 && letters.includes("R");
+            const ok = letters.filter(baIsA).length === 1 && letters.some(baIsR);
             return (
               <tr key={a.id}>
-                <td className={ok ? "" : "ba-raci-fout"}>{ok ? "✓" : "⚠️"} {a[lang]}</td>
+                <td className={`ba-raci-act ${ok ? "" : "ba-raci-fout"}`}>
+                  <div className="ba-raci-actkop">
+                    <span>{ok ? "✓" : "⚠️"} {a[lang]}</span>
+                    <button className="ba-raci-info" title={t("Wat betekenen R en A hier?", "What do R and A mean here?")} aria-expanded={uitlegId === a.id} onClick={() => setUitlegId(uitlegId === a.id ? null : a.id)}>ⓘ</button>
+                    {aiAan && <button className="ba-raci-info" title={t("AI stelt de RACI-verdeling voor", "AI suggests the RACI assignment")} disabled={aiBezig} onClick={() => onVraagAi(a)}>{aiBezig === a.id ? "⏳" : "✨"}</button>}
+                  </div>
+                  {uitlegId === a.id && <div className="ba-raci-uitleg"><div><strong>R</strong> {a.r[lang]}</div><div><strong>A</strong> {a.a[lang]}</div></div>}
+                </td>
                 {stakeholders.map(s => (
                   <td key={s.id}>
-                    <select className={`ba-raci-select l-${s.raci?.[a.id] || "leeg"}`} value={s.raci?.[a.id] || ""} onChange={e => onZet(s.id, a.id, e.target.value)}>
-                      <option value="">–</option><option value="R">R</option><option value="A">A</option><option value="C">C</option><option value="I">I</option>
+                    <select className={`ba-raci-select l-${s.raci?.[a.id] || "leeg"}`} value={s.raci?.[a.id] || ""} onChange={e => onZet(s.id, a.id, e.target.value)}
+                      title={(BA_RACI_LETTERS.find(l => l.id === s.raci?.[a.id]) || {})[lang] || ""}>
+                      <option value="">–</option>
+                      {BA_RACI_LETTERS.map(l => <option key={l.id} value={l.id} title={l[lang]}>{l.label || l.id}</option>)}
                     </select>
                   </td>
                 ))}
@@ -189,8 +233,9 @@ function BaRaci({ stakeholders, lang, onZet }) {
           })}
         </tbody>
       </table>
-      <p className="ba-hint">R = Responsible ({t("voert uit", "does the work")}) · A = Accountable ({t("eindverantwoordelijk, keurt goed; precies één", "accountable, approves; exactly one")}) · C = Consulted ({t("vooraf geraadpleegd", "consulted beforehand")}) · I = Informed ({t("achteraf geïnformeerd", "informed afterwards")})</p>
+      <p className="ba-hint">R = Responsible · A = Accountable · C = Consulted · I = Informed. {t("Twijfel je wie R of A is? Klik op ⓘ bij de activiteit.", "Unsure who is R or A? Click ⓘ next to the activity.")}</p>
     </div>
+    </>
   );
 }
 
@@ -223,6 +268,34 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
     wijzigData(d => ({ ...d, requirements: [...d.requirements, baNieuweRequirement(d.requirements, { titel: titel.trim().slice(0, 300), bronStakeholders: [sh.id] })] }));
     setReqMelding(t(`Requirement toegevoegd met ${baShNaam(sh)} als bron. Je vindt hem bij de stap Requirements.`, `Requirement added with ${baShNaam(sh)} as source. Find it in the Requirements step.`));
     setTimeout(() => setReqMelding(null), 6000);
+  };
+  // fix-39: AI stelt per activiteit een RACI-verdeling voor.
+  const [raciBezig, setRaciBezig] = useState(null);
+  const [raciVoorstel, setRaciVoorstel] = useState(null);
+  const vraagRaci = async a => {
+    setRaciBezig(a.id); setFout(null); setRaciVoorstel(null);
+    try {
+      const lijst = sh.map((x, i) => `${i + 1}. ${baShNaam(x)}${x.categorie ? " (" + x.categorie + ")" : ""}${x.soort !== "stakeholder" ? " — " + x.soort : ""}`).join("\n");
+      const sys = lang === "nl"
+        ? `Je bent een ervaren business analist. Stel voor de activiteit "${a.nl}" een RACI-verdeling voor over de stakeholders van dit project. R = doet het werk: ${a.r.nl}. A = besluit of tekent af: ${a.a.nl}. Precies één A (of RA als dezelfde persoon het werk doet én besluit; alleen als er niemand anders is). Minstens één R. C = vooraf raadplegen, I = achteraf informeren, "" = geen rol. Gebruik alleen de genummerde stakeholders hieronder en baseer je uitsluitend op dit project. Antwoord uitsluitend met geldige JSON: {"toewijzing": [{"nr": 1, "letter": "R|A|RA|C|I|"}], "uitleg": "één of twee zinnen waarom"}`
+        : `You are an experienced business analyst. Suggest a RACI assignment for the activity "${a.en}" over this project's stakeholders. R = does the work: ${a.r.en}. A = decides or signs off: ${a.a.en}. Exactly one A (or RA if the same person does the work and decides; only if nobody else can). At least one R. C = consulted, I = informed, "" = no role. Only use the numbered stakeholders below. Reply only with valid JSON: {"toewijzing": [{"nr": 1, "letter": "R|A|RA|C|I|"}], "uitleg": "one or two sentences why"}`;
+      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: `${baContext(project)}\n${t("Stakeholders", "Stakeholders")}:\n${lijst}` }], max_tokens: 4000 });
+      onGebruik(gebruik, "stakeholders");
+      const json = baParseJson(text);
+      const letters = {};
+      (Array.isArray(json.toewijzing) ? json.toewijzing : []).forEach(v => {
+        const x = sh[Number(v?.nr) - 1];
+        if (x && ["", "R", "A", "RA", "C", "I"].includes(v?.letter)) letters[x.id] = v.letter;
+      });
+      if (Object.keys(letters).length === 0) throw new Error(t("AI gaf geen bruikbare verdeling.", "AI gave no usable assignment."));
+      setRaciVoorstel({ act: a, letters, uitleg: s(json.uitleg).slice(0, 1000) });
+    } catch (e) { setFout(e.message); }
+    setRaciBezig(null);
+  };
+  const neemRaciOver = () => {
+    const { act, letters } = raciVoorstel;
+    wijzigData(d => ({ ...d, stakeholders: d.stakeholders.map(x => (x.id in letters ? { ...x, raci: { ...x.raci, [act.id]: letters[x.id] } } : x)) }));
+    setRaciVoorstel(null);
   };
   const zetRaci = (shId, actId, letter) => wijzigData(d => ({ ...d, stakeholders: d.stakeholders.map(x => x.id === shId ? { ...x, raci: { ...x.raci, [actId]: letter } } : x) }));
   const zetIdent = (veld, waarde) => wijzigData(d => ({ ...d, identificatie: { ...d.identificatie, [veld]: waarde } }));
@@ -355,7 +428,12 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
 
       <div className="doc-section">
         <div className="doc-section-title">📋 {t("RACI-matrix", "RACI matrix")}</div>
-        <BaRaci stakeholders={sh} lang={lang} onZet={zetRaci} />
+        <BaRaci stakeholders={sh} lang={lang} onZet={zetRaci} aiAan={!project.vertrouwelijk} aiBezig={raciBezig} onVraagAi={vraagRaci} />
+        {raciVoorstel && (
+          <BaVoorstelKaart lang={lang} titel={`${t("RACI voor", "RACI for")} ${raciVoorstel.act[lang]}`}
+            inhoud={`${sh.filter(x => raciVoorstel.letters[x.id]).map(x => `${baShNaam(x)}: ${raciVoorstel.letters[x.id] === "RA" ? "R+A" : raciVoorstel.letters[x.id]}`).join("\n")}${raciVoorstel.uitleg ? "\n\n" + raciVoorstel.uitleg : ""}`}
+            onOvernemen={neemRaciOver} onNegeren={() => setRaciVoorstel(null)} />
+        )}
       </div>
 
       <div className="doc-section">

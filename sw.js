@@ -11,7 +11,8 @@
 // fix-36: requirements.
 // fix-37: antwoorden op ronde-1-vragen uit het AI-gesprek.
 // fix-38: duidelijkere ronde-1-vraag.
-const CACHE = "pd-shell-v9";
+// fix-39: RACI-uitleg en AI-voorstel.
+const CACHE = "pd-shell-v10";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
