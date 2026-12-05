@@ -1,6 +1,8 @@
 // fix-32: stap Stakeholders (B4): identificeren in drie rondes, typeren,
 // invloed/belang-matrix en RACI-matrix met controles.
 // fix-35: matrix en kaarten passen op een telefoonscherm.
+// fix-37: 'Voorstellen maken' in het AI-gesprek vult ook de antwoorden op de zes vragen van ronde 1
+//         (voorstellen per vraag; aanvullen, niet overschrijven). 'Alles overnemen' voor alle voorstellen.
 // fix-34: AI-assistent per vraag ('✨ Vraag AI') en via de balk bovenaan; voorstellen in het assistentpaneel.
 
 const BA_SH_SOORTEN = [
@@ -28,6 +30,8 @@ const BA_RACI_ACTIVITEITEN = [
   { id: "review", nl: "Review business case", en: "Business case review" },
   { id: "besluit", nl: "Besluit", en: "Decision" },
 ];
+// fix-37: schema voor het gesprek: antwoorden op ronde 1 én stakeholders.
+const BA_SH_GESPREK_SCHEMA = () => `{"ronde1": {${BA_RONDE1.map(v => `"${v.id}": "antwoord op '${v.nl}' in een of twee zinnen, of \"\" als niet besproken"`).join(", ")}}, "stakeholders": [{"naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
 const BA_SH_SCHEMA = `{"stakeholders": [{"naam": "tekst (mag leeg; rol is genoeg)", "rol": "tekst", "organisatie": "tekst", "soort": "stakeholder|klant|gebruiker", "categorie": "${BA_SH_CATEGORIEEN.join("|")}", "invloed": "laag|midden|hoog", "belang": "laag|midden|hoog", "behoeften": "tekst"}]}`;
 
 function baShNaam(s) { return (s.naam || "").trim() || (s.rol || "").trim() || "(zonder naam)"; }
@@ -195,6 +199,7 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
   const sh = data.stakeholders;
   const [openId, setOpenId] = useState(null);
   const [voorstellen, setVoorstellen] = useState([]);
+  const [antwoordVoorstellen, setAntwoordVoorstellen] = useState([]); // fix-37
   const [ai, setAi] = useState({ open: false, focus: null });
   const vraagAi = tekst => setAi(a => ({ open: true, focus: tekst ? { tekst, n: Date.now() } : a.focus }));
   const [bezig, setBezig] = useState(false);
@@ -236,8 +241,27 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         behoeften: s(v?.behoeften).slice(0, 5000),
       },
     })).filter(v => (v.waarde.naam || v.waarde.rol) && !bestaand.has(baShNaam(v.waarde).toLowerCase()));
+    // fix-37: antwoorden op de vragen van ronde 1 (alleen als het voorstel iets toevoegt)
+    const r1 = json && typeof json.ronde1 === "object" && json.ronde1 ? json.ronde1 : {};
+    const antwoorden = BA_RONDE1.map(v => ({ id: crypto.randomUUID(), vraag: v, tekst: s(r1[v.id]).slice(0, 2000) }))
+      .filter(a => a.tekst && !(data.identificatie.ronde1[a.vraag.id] || "").toLowerCase().includes(a.tekst.toLowerCase()));
+    if (json && json.ronde1) setAntwoordVoorstellen(antwoorden);
     setVoorstellen(lijst);
-    if (lijst.length === 0) setFout(t("AI vond geen nieuwe stakeholders.", "AI found no new stakeholders."));
+    if (lijst.length === 0 && (!json?.ronde1 || antwoorden.length === 0)) setFout(t("AI vond geen nieuwe stakeholders of antwoorden.", "AI found no new stakeholders or answers."));
+  };
+  // fix-37: een antwoord overnemen vult het veld aan; bestaande tekst blijft staan.
+  const neemAntwoordOver = a => {
+    wijzigData(d => {
+      const oud = (d.identificatie.ronde1[a.vraag.id] || "").trim();
+      const nieuw = (oud ? `${oud}\n${a.tekst}` : a.tekst).slice(0, 2000);
+      return { ...d, identificatie: { ...d.identificatie, ronde1: { ...d.identificatie.ronde1, [a.vraag.id]: nieuw } } };
+    });
+    setAntwoordVoorstellen(l => l.filter(x => x.id !== a.id));
+  };
+  const neemAllesOver = () => {
+    antwoordVoorstellen.forEach(neemAntwoordOver);
+    voorstellen.forEach(v => voegToe({ ...v.waarde, ronde: 1 }));
+    setVoorstellen([]); setAntwoordVoorstellen([]);
   };
 
   const vergeten = async () => {
@@ -254,9 +278,16 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
     setBezig(false);
   };
 
+  const aantalVoorstellen = voorstellen.length + antwoordVoorstellen.length;
   const voorstellenKaarten = (
     <div className="ba-ai-voorstellen">
-      <div className="doc-section-title">✨ {t("Voorstellen van AI", "AI proposals")} ({voorstellen.length})</div>
+      <div className="doc-section-title">✨ {t("Voorstellen van AI", "AI proposals")} ({aantalVoorstellen})</div>
+      {aantalVoorstellen > 1 && <button className="btn btn-ghost btn-sm" style={{ marginBottom: ".6rem" }} onClick={neemAllesOver}>{t("Alles overnemen", "Accept all")}</button>}
+      {antwoordVoorstellen.map(a => (
+        <BaVoorstelKaart key={a.id} lang={lang} titel={a.vraag[lang]} inhoud={a.tekst}
+          onOvernemen={() => neemAntwoordOver(a)}
+          onNegeren={() => setAntwoordVoorstellen(l => l.filter(x => x.id !== a.id))} />
+      ))}
       {voorstellen.map(v => (
         <BaVoorstelKaart key={v.id} lang={lang} titel={baShNaam(v.waarde)}
           inhoud={`${BA_SH_SOORTEN.find(x => x.id === v.waarde.soort)[lang]}${v.waarde.categorie ? " · " + v.waarde.categorie : ""} · ${t("invloed", "influence")} ${v.waarde.invloed} · ${t("belang", "interest")} ${v.waarde.belang}${v.waarde.behoeften ? "\n" + v.waarde.behoeften : ""}`}
@@ -290,7 +321,7 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
       <BaAiGesprek
         stap={{ id: "stakeholders", naam: { nl: "Stakeholders", en: "Stakeholders" } }}
         vragen={[...BA_RONDE1.map(v => v[lang]), t("Wie heb je nog niet genoemd die wel geraakt wordt of mee beslist?", "Who have you not mentioned yet who is affected or co-decides?")]}
-        schema={BA_SH_SCHEMA}
+        schema={BA_SH_GESPREK_SCHEMA()}
         project={project} model={model} lang={lang}
         berichten={data.gesprekken.stakeholders || []}
         setBerichten={fn => wijzigData(d => ({ ...d, gesprekken: { ...d.gesprekken, stakeholders: fn(d.gesprekken.stakeholders || []) } }))}
@@ -298,7 +329,7 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         onVoorstellen={ontvangVoorstellen}
         open={ai.open} focus={ai.focus} onSluit={() => setAi({ open: false, focus: null })}
       >
-        {voorstellen.length > 0 && voorstellenKaarten}
+        {aantalVoorstellen > 0 && voorstellenKaarten}
       </BaAiGesprek>
 
       <div className="doc-section">
@@ -313,7 +344,7 @@ function BaStakeholdersStap({ project, lang, model, wijzigData, onGebruik }) {
         {reqMelding && <div className="ba-melding" style={{ marginTop: ".6rem" }}>{reqMelding}</div>}
       </div>
 
-      {!ai.open && voorstellen.length > 0 && <div className="doc-section">{voorstellenKaarten}</div>}
+      {!ai.open && aantalVoorstellen > 0 && <div className="doc-section">{voorstellenKaarten}</div>}
 
       <div className="doc-section">
         <div className="doc-section-title">🧭 {t("Invloed/belang-matrix", "Influence/interest grid")}</div>

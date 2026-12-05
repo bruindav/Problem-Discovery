@@ -3,6 +3,31 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-37",
+      "datum": "2026-12-05",
+      "omschrijving": "bugfix stakeholders: 'Voorstellen maken' in het AI-gesprek vult nu ook de antwoorden op de zes vragen van ronde 1 (aanvullen, niet overschrijven); knop 'Alles overnemen'",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/stakeholder-gesprek.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "voorstellen bevatten antwoorden per vraag én stakeholders",
+            "antwoord overnemen vult het veld aan zonder bestaande tekst te wissen",
+            "alles overnemen vult de vragen en voegt de stakeholders toe"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-36",
       "datum": "2026-12-05",
       "omschrijving": "stap Requirements: snel invoeren, uit tekst halen, MoSCoW, bron-stakeholders en kerndoel koppelen, controles en AI-analyse van de set; requirement aanmaken vanuit een stakeholder",

@@ -1,4 +1,5 @@
 // fix-33: het fixnummer in het menu en het verborgen testoverzicht.
+// fix-37: menu toont fix-37.
 import { test, expect } from "@playwright/test";
 import { openApp } from "./support/app";
 
@@ -6,7 +7,7 @@ test.describe("fix-33: fixnummer en testoverzicht", () => {
   test("het menu toont het fixnummer", async ({ page }) => {
     await openApp(page);
     await page.getByTitle("Menu").click();
-    await expect(page.locator(".side-menu-version")).toContainText("fix-36");
+    await expect(page.locator(".side-menu-version")).toContainText("fix-37");
   });
 
   test("lang drukken op het fixnummer opent het testoverzicht", async ({ page }) => {

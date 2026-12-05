@@ -1,5 +1,6 @@
 // fix-33: gedeelde testhulp. Opent de app met nagebootste Firebase, AI en CDN's,
 // en met nep-bestandskiezers zodat lokaal opslaan en openen testbaar is.
+// fix-37: AI-mock voor het stakeholdergesprek (ronde-1-antwoorden).
 import { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -17,6 +18,11 @@ function aiAntwoord(body: AiAanroep): string {
   if (s.includes("Zet het gesprek om") && s.includes("Doel")) {
     return JSON.stringify({ waarom: "Klanten wachten te lang", doelenEnRendement: "Snellere afhandeling", succesVraag: "Binnen 24 uur",
       kerndoelen: [{ omschrijving: "Snellere afhandeling klantvragen", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur" }] });
+  }
+  // fix-37: gesprek bij Stakeholders → antwoorden op ronde 1 én stakeholders
+  if (s.includes("Zet het gesprek om") && s.includes("Stakeholders")) {
+    return JSON.stringify({ ronde1: { baat: "Klanten die een vraag stellen", direct: "", verandert: "Medewerkers klantenservice", overheid: "", beslist: "Directie", belang: "" },
+      stakeholders: [{ naam: "", rol: "Klantenservice", organisatie: "", soort: "gebruiker", categorie: "Eindgebruiker", invloed: "midden", belang: "hoog", behoeften: "" }] });
   }
   // fix-36: requirements uit tekst en analyse van de set
   if (s.includes("Haal uit de tekst")) {

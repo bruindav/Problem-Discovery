@@ -9,7 +9,8 @@
 // fix-34: AI-assistent als paneel.
 // fix-35: mobiele weergave.
 // fix-36: requirements.
-const CACHE = "pd-shell-v7";
+// fix-37: antwoorden op ronde-1-vragen uit het AI-gesprek.
+const CACHE = "pd-shell-v8";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
