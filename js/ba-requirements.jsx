@@ -2,11 +2,17 @@
 // Snel invoeren, requirements uit geplakte tekst halen (AI), indelen (functioneel/niet-functioneel),
 // MoSCoW-prioriteit, koppelen aan bron-stakeholders en een kerndoel, controles op de set
 // en een AI-analyse op dubbelingen, tegenstrijdigheden en gaten.
-// SMART-check en goedkeuring volgen in fix-37.
+// fix-41: SMART-check per requirement (regels + AI), taalcheck en begrippencheck met accepteren of vervangen,
+//         acceptatiecriteria, statussen tot en met goedkeuring, auditspoor, versie na wijziging,
+//         begrippenlijst en CSV-export voor Jira. Hulpfuncties staan in ba-smart.jsx.
 
 const BA_MOSCOW = ["Must", "Should", "Could", "Won't"];
 const BA_REQ_SOORTEN = [{ id: "functioneel", nl: "Functioneel", en: "Functional" }, { id: "niet-functioneel", nl: "Niet-functioneel", en: "Non-functional" }];
-const BA_REQ_STATUSSEN = [{ id: "verzameld", nl: "Verzameld", en: "Gathered" }, { id: "in analyse", nl: "In analyse", en: "In analysis" }];
+const BA_REQ_STATUSSEN = [
+  { id: "verzameld", nl: "Verzameld", en: "Gathered" }, { id: "in analyse", nl: "In analyse", en: "In analysis" },
+  { id: "gespecificeerd", nl: "Gespecificeerd", en: "Specified", smart: true }, { id: "ter goedkeuring", nl: "Ter goedkeuring", en: "Awaiting approval", smart: true },
+  { id: "goedgekeurd", nl: "Goedgekeurd", en: "Approved", formulier: true }, { id: "afgewezen", nl: "Afgewezen", en: "Rejected", formulier: true },
+]; // fix-41
 const BA_REQ_VRAGEN = {
   nl: [
     "Wat moet de oplossing doen, en voor wie?",
@@ -30,7 +36,8 @@ function baVolgendeReqCode(lijst) {
   return "REQ-" + String(max + 1).padStart(3, "0");
 }
 function baNieuweRequirement(lijst, v = {}) {
-  return { id: crypto.randomUUID(), code: baVolgendeReqCode(lijst), titel: "", beschrijving: "", soort: "functioneel", prioriteit: "", status: "verzameld", bronStakeholders: [], kerndoelId: "", bron: "", aangemaakt: new Date().toISOString(), ...v };
+  return { id: crypto.randomUUID(), code: baVolgendeReqCode(lijst), titel: "", beschrijving: "", soort: "functioneel", prioriteit: "", status: "verzameld", bronStakeholders: [], kerndoelId: "", bron: "", aangemaakt: new Date().toISOString(),
+    acceptatiecriteria: "", smart: {}, taalGeaccepteerd: [], versie: 1, goedkeuring: null, ...v }; // fix-41
 }
 
 // Controles op de set zonder AI (werken ook bij vertrouwelijke projecten).
@@ -51,23 +58,41 @@ function baRequirementControles(data, lang) {
   (data.stakeholders || []).filter(s => s.soort !== "stakeholder").forEach(s => {
     if (!reqs.some(r => r.bronStakeholders.includes(s.id))) uit.push({ soort: "open", tekst: `${baShNaam(s)}: ${t("nog geen requirement van deze klant of gebruiker", "no requirement from this customer or user yet")}` });
   });
+  // fix-41: SMART, status en goedkeuring
+  reqs.forEach(r => {
+    if (r.prioriteit === "Won't" || r.status === "afgewezen") return;
+    const naam = `${r.code} ${r.titel || t("(zonder titel)", "(untitled)")}`;
+    const smart = baSmart(r, data, lang);
+    const nietGroen = BA_SMART_LETTERS.filter(l => smart[l.id].kleur !== "groen").map(l => l.id);
+    if (nietGroen.length && ["gespecificeerd", "ter goedkeuring", "goedgekeurd"].includes(r.status)) uit.push({ soort: "fout", tekst: `${naam}: ${t(`staat op '${BA_REQ_STATUSSEN.find(x => x.id === r.status).nl}', maar is niet SMART-groen`, `is '${r.status}' but not SMART-green`)} (${nietGroen.join(", ")})` });
+    else if (nietGroen.length) uit.push({ soort: "open", tekst: `${naam}: ${t("nog niet SMART-groen", "not SMART-green yet")} (${nietGroen.join(", ")})` });
+    if (r.status === "ter goedkeuring") uit.push({ soort: "open", tekst: `${naam}: ${t("wacht op goedkeuring", "awaiting approval")}` });
+  });
   const titels = {};
   reqs.forEach(r => { const k = r.titel.trim().toLowerCase(); if (k) (titels[k] = titels[k] || []).push(r.code); });
   Object.values(titels).filter(c => c.length > 1).forEach(c => uit.push({ soort: "fout", tekst: `${t("Zelfde titel", "Same title")}: ${c.join(", ")}` }));
   return uit;
 }
 
-function BaRequirementKaart({ r, data, lang, open, onToggle, onWijzig, onVerwijder }) {
+// fix-41: kaart met acceptatiecriteria, SMART-meter, taalmarkeringen, status en goedkeuring.
+function BaRequirementKaart({ r, data, lang, open, onToggle, onWijzig, onVerwijder, acties, aiAan, aiBezig, aiResultaat }) {
   const t = (nl, en) => (lang === "nl" ? nl : en);
-  const w = (veld, waarde) => onWijzig({ ...r, [veld]: waarde });
+  const w = (veld, waarde) => onWijzig({ ...r, [veld]: waarde }, ["titel", "beschrijving", "acceptatiecriteria"].includes(veld));
   const kerndoel = (data.doel.kerndoelen || []).find(k => k.id === r.kerndoelId);
+  const smart = baSmart(r, data, lang);
+  const groen = Object.values(smart).every(x => x.kleur === "groen");
+  const markeringen = baReqMarkeringen(r, data, lang);
+  const [letter, setLetter] = useState(null);
+  const raciA = (data.stakeholders || []).find(x => ["A", "RA"].includes(x.raci?.reqGoedkeuren));
+  const [gk, setGk] = useState({ door: raciA?.id || "", datum: new Date().toISOString().slice(0, 10), opmerking: "" });
+  const status = BA_REQ_STATUSSEN.find(x => x.id === r.status);
   return (
     <div className="ba-kaart">
       <div className="ba-kaart-kop" style={{ cursor: "pointer" }} onClick={onToggle}>
         <span>{open ? "▾" : "▸"}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong><span className="ba-req-code">{r.code}</span> {r.titel || t("(zonder titel)", "(untitled)")}</strong>
-          <div className="session-meta">{BA_REQ_SOORTEN.find(x => x.id === r.soort)[lang]} · {BA_REQ_STATUSSEN.find(x => x.id === r.status)[lang]}{kerndoel ? ` · 🎯 ${kerndoel.omschrijving}` : ""}</div>
+          <div className="session-meta"><BaSmartMeter smart={smart} klein /> {BA_REQ_SOORTEN.find(x => x.id === r.soort)[lang]} · {status[lang]}{r.versie > 1 ? ` · v${r.versie}` : ""}{kerndoel ? ` · 🎯 ${kerndoel.omschrijving}` : ""}</div>
         </div>
         <span className={`ba-prio prio-${(r.prioriteit || "geen").replace("'", "")}`}>{r.prioriteit || t("geen prio", "no prio")}</span>
       </div>
@@ -77,10 +102,16 @@ function BaRequirementKaart({ r, data, lang, open, onToggle, onWijzig, onVerwijd
           <input className="input" value={r.titel} onChange={e => w("titel", e.target.value.slice(0, 300))} />
           <label className="ba-label">{t("Beschrijving", "Description")}</label>
           <AutoGrow className="input-edit" value={r.beschrijving} onChange={e => w("beschrijving", e.target.value.slice(0, 5000))} />
+          <label className="ba-label">{t("Acceptatiecriteria (Gegeven / Als / Dan)", "Acceptance criteria (Given / When / Then)")}</label>
+          <AutoGrow className="input-edit ba-acceptatie" value={r.acceptatiecriteria} placeholder={t("Gegeven een klant met een open vraag\nAls hij de app opent\nDan ziet hij de status binnen 2 seconden", "Given a customer with an open request\nWhen they open the app\nThen they see the status within 2 seconds")} onChange={e => w("acceptatiecriteria", e.target.value.slice(0, 5000))} />
           <div className="ba-drie">
             <div><label className="ba-label">{t("Soort", "Type")}</label><BaKeuze waarde={r.soort} opties={BA_REQ_SOORTEN} lang={lang} onChange={v => w("soort", v)} /></div>
             <div><label className="ba-label">{t("Prioriteit (MoSCoW)", "Priority (MoSCoW)")}</label><BaKeuze waarde={r.prioriteit} opties={BA_MOSCOW} lang={lang} leeg="–" onChange={v => w("prioriteit", v)} /></div>
-            <div><label className="ba-label">{t("Status", "Status")}</label><BaKeuze waarde={r.status} opties={BA_REQ_STATUSSEN} lang={lang} onChange={v => w("status", v)} /></div>
+            <div><label className="ba-label">{t("Status", "Status")}</label>
+              <select className="model-select ba-select" value={r.status} onChange={e => acties.status(r, e.target.value)}>
+                {BA_REQ_STATUSSEN.map(x => <option key={x.id} value={x.id} disabled={x.formulier || (x.smart && !groen) || (x.id === "ter goedkeuring" && r.status !== "gespecificeerd" && r.status !== "ter goedkeuring")}>{x[lang]}</option>)}
+              </select>
+            </div>
           </div>
           <label className="ba-label">{t("Kerndoel", "Key goal")}</label>
           <BaKeuze waarde={r.kerndoelId} opties={(data.doel.kerndoelen || []).map((k, i) => ({ id: k.id, nl: `${i + 1}. ${k.omschrijving || "–"}`, en: `${i + 1}. ${k.omschrijving || "–"}` }))} lang={lang} leeg="–" onChange={v => w("kerndoelId", v)} />
@@ -95,6 +126,95 @@ function BaRequirementKaart({ r, data, lang, open, onToggle, onWijzig, onVerwijd
             ))}
           </div>
           {r.bron && <p className="ba-hint">{t("Bron volgens AI:", "Source according to AI:")} {r.bron}</p>}
+
+          <div className="ba-smart-blok">
+            <div className="ba-label ba-label-ai">
+              <span>SMART {groen ? "✓" : ""}</span>
+              {aiAan && <button className="btn btn-ghost btn-sm" disabled={!!aiBezig} onClick={() => acties.smartCheck(r)}>{aiBezig === r.id ? "⏳" : "✨"} {t("SMART-check", "SMART check")}</button>}
+            </div>
+            <BaSmartMeter smart={smart} actief={letter} onKies={l => setLetter(letter === l ? null : l)} />
+            {letter && (() => {
+              const def = BA_SMART_LETTERS.find(x => x.id === letter), o = smart[letter];
+              return (
+                <div className="ba-smart-detail">
+                  <div><strong>{letter} – {def[lang]}</strong>: {def.vraag[lang]}</div>
+                  <div className={`ba-smart-oordeel k-${o.kleur}`}>{o.toelichting}{o.bron === "ai" ? ` (${t("AI", "AI")})` : o.bron === "handmatig" ? ` (${t("jouw oordeel", "your judgement")})` : ""}</div>
+                  {o.bron !== "regel" && (
+                    <div className="comment-actions">
+                      <button className="btn btn-ghost btn-sm" onClick={() => acties.smartHandmatig(r, letter, "groen")}>🟢 {t("Voldoet", "Meets")}</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => acties.smartHandmatig(r, letter, "oranje")}>🟠 {t("Voldoet niet", "Does not meet")}</button>
+                    </div>
+                  )}
+                  {o.bron === "regel" && <div className="ba-hint" style={{ marginTop: ".3rem" }}>{{
+                    S: t("Pas de tekst aan, of accepteer de markering hieronder met een reden.", "Edit the text, or accept the marking below with a reason."),
+                    M: t("Voeg een norm of grenswaarde toe, bv. 'binnen 2 seconden' of '99,5% beschikbaar'.", "Add a norm or limit."),
+                    T: t("Vul de acceptatiecriteria hierboven in.", "Fill in the acceptance criteria above."),
+                  }[letter]}</div>}
+                </div>
+              );
+            })()}
+          </div>
+
+          {markeringen.length > 0 && (
+            <div className="ba-taal">
+              <div className="ba-label">{t("Taal- en begrippencheck", "Language and term check")} ({markeringen.length})</div>
+              {markeringen.map((m, i) => (
+                <div key={i} className={`ba-markering ${m.kandidaat ? "kandidaat" : ""}`}>
+                  <div><span className="ba-bevinding-soort">{m.soort}</span> <mark>{m.tekst}</mark> — {m.advies}</div>
+                  <div className="comment-actions">
+                    {m.vervang && <button className="btn btn-ghost btn-sm" onClick={() => acties.vervang(r, m.tekst, m.vervang)}>{t("Vervang door", "Replace with")} '{m.vervang}'</button>}
+                    {m.kandidaat && <button className="btn btn-ghost btn-sm" onClick={() => acties.begrip(m.tekst, "")}>+ {t("Aan begrippenlijst", "Add to glossary")}</button>}
+                    <button className="btn btn-ghost btn-sm" onClick={() => acties.accepteer(r, m)}>{m.kandidaat ? t("Negeren", "Ignore") : t("Accepteren met reden", "Accept with reason")}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {(r.taalGeaccepteerd || []).length > 0 && <p className="ba-hint">{t("Geaccepteerd", "Accepted")}: {r.taalGeaccepteerd.map(a => `'${a.sleutel}'${a.reden ? ` (${a.reden})` : ""}`).join(", ")}</p>}
+
+          {aiResultaat && (
+            <div className="ba-ai-voorstellen">
+              {aiResultaat.voorstel && <BaVoorstelKaart lang={lang} titel={t("Herschrijfvoorstel", "Rewrite proposal")}
+                inhoud={[aiResultaat.voorstel.titel, aiResultaat.voorstel.beschrijving, aiResultaat.voorstel.acceptatiecriteria && `${t("Acceptatiecriteria", "Acceptance criteria")}:\n${aiResultaat.voorstel.acceptatiecriteria}`].filter(Boolean).join("\n\n")}
+                onOvernemen={() => acties.herschrijf(r, aiResultaat.voorstel)} onNegeren={() => acties.wisAi(r, "voorstel")} />}
+              {aiResultaat.taal.map((x, i) => <BaVoorstelKaart key={"t" + i} lang={lang} titel={t("Taal", "Language")} inhoud={`'${x.tekst}' → '${x.voorstel}'`}
+                onOvernemen={() => acties.vervang(r, x.tekst, x.voorstel, i)} onNegeren={() => acties.wisAi(r, "taal", i)} />)}
+              {aiResultaat.begrippen.map((x, i) => <BaVoorstelKaart key={"b" + i} lang={lang} titel={`${t("Begrip", "Term")}: ${x.term}`} inhoud={x.definitie}
+                onOvernemen={() => { acties.begrip(x.term, x.definitie); acties.wisAi(r, "begrippen", i); }} onNegeren={() => acties.wisAi(r, "begrippen", i)} />)}
+            </div>
+          )}
+
+          {r.status === "ter goedkeuring" && (
+            <div className="ba-goedkeuring">
+              <div className="ba-label">{t("Goedkeuring vastleggen (namens de stakeholder)", "Record approval (on behalf of the stakeholder)")}</div>
+              <div className="ba-drie">
+                <div><label className="ba-label">{t("Goedkeurder", "Approver")}</label>
+                  <BaKeuze waarde={gk.door} opties={(data.stakeholders || []).map(s => ({ id: s.id, nl: baShNaam(s), en: baShNaam(s) }))} lang={lang} leeg="–" onChange={v => setGk({ ...gk, door: v })} /></div>
+                <div><label className="ba-label">{t("Datum", "Date")}</label><input className="input" type="date" value={gk.datum} onChange={e => setGk({ ...gk, datum: e.target.value })} /></div>
+              </div>
+              {raciA && <p className="ba-hint" style={{ marginTop: ".2rem" }}>{t(`Standaard de A uit de RACI-matrix bij 'Requirements goedkeuren': ${baShNaam(raciA)}.`, `Default is the A for 'Approve requirements' in the RACI matrix: ${baShNaam(raciA)}.`)}</p>}
+              <label className="ba-label">{t("Opmerking (verplicht bij afwijzen)", "Comment (required when rejecting)")}</label>
+              <AutoGrow className="input-edit" value={gk.opmerking} onChange={e => setGk({ ...gk, opmerking: e.target.value.slice(0, 2000) })} />
+              <div className="comment-actions">
+                <button className="btn btn-primary btn-sm" disabled={!gk.door || !gk.datum} onClick={() => acties.goedkeuring(r, { ...gk, uitkomst: "goedgekeurd" })}>✓ {t("Goedkeuren", "Approve")}</button>
+                <button className="btn btn-ghost btn-sm" disabled={!gk.door || !gk.datum || !gk.opmerking.trim()} onClick={() => acties.goedkeuring(r, { ...gk, uitkomst: "afgewezen" })}>✗ {t("Afwijzen", "Reject")}</button>
+              </div>
+            </div>
+          )}
+          {r.goedkeuring && (
+            <div className={`ba-goedkeuring-uitkomst ${r.goedkeuring.uitkomst}`}>
+              {r.goedkeuring.uitkomst === "goedgekeurd" ? "✓ " + t("Goedgekeurd", "Approved") : "✗ " + t("Afgewezen", "Rejected")} {t("door", "by")} {r.goedkeuring.doorNaam} {t("op", "on")} {r.goedkeuring.datum} (v{r.goedkeuring.versie}){r.goedkeuring.opmerking ? ` — ${r.goedkeuring.opmerking}` : ""}
+            </div>
+          )}
+
+          <details className="ba-historie">
+            <summary>{t("Historie", "History")}</summary>
+            {(data.activiteit || []).filter(a => a.object === r.code).slice().reverse().map(a => (
+              <div key={a.id} className="ba-historie-regel">{new Date(a.datum).toLocaleString(lang === "nl" ? "nl-NL" : "en-GB")} · {a.wie} · {a.wat}</div>
+            ))}
+            {!(data.activiteit || []).some(a => a.object === r.code) && <div className="ba-hint">{t("Nog geen activiteit.", "No activity yet.")}</div>}
+          </details>
+
           <div className="input-row"><button className="btn btn-ghost btn-sm" onClick={onVerwijder}>🗑️ {t("Requirement verwijderen", "Delete requirement")}</button></div>
         </div>
       )}
@@ -102,7 +222,7 @@ function BaRequirementKaart({ r, data, lang, open, onToggle, onWijzig, onVerwijd
   );
 }
 
-function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik }) {
+function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik, user }) {
   const t = (nl, en) => (lang === "nl" ? nl : en);
   const data = project.data;
   const reqs = data.requirements;
@@ -113,15 +233,103 @@ function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik }) {
   const [bezig, setBezig] = useState(null);
   const [fout, setFout] = useState(null);
   const [filter, setFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(""); // fix-41
+  const [smartAi, setSmartAi] = useState({});          // fix-41: AI-resultaat per requirement-id
+  const [smartBezig, setSmartBezig] = useState(null);
   const [ai, setAi] = useState({ open: false, focus: null });
   const vraagAi = tekst => setAi(a => ({ open: true, focus: tekst ? { tekst, n: Date.now() } : a.focus }));
 
   const voegToe = v => wijzigData(d => ({ ...d, requirements: [...d.requirements, baNieuweRequirement(d.requirements, v)].slice(0, 1000) }));
-  const zet = nieuw => wijzigData(d => ({ ...d, requirements: d.requirements.map(x => x.id === nieuw.id ? nieuw : x) }));
+  // fix-41: een inhoudelijke wijziging van een goedgekeurde requirement zet hem terug naar 'Gespecificeerd', met een nieuwe versie.
+  const zet = (nieuw, inhoudelijk = false) => wijzigData(d => {
+    const oud = d.requirements.find(x => x.id === nieuw.id);
+    let r = nieuw, d2 = d;
+    if (inhoudelijk && oud?.status === "goedgekeurd") {
+      r = { ...nieuw, status: "gespecificeerd", versie: (oud.versie || 1) + 1, goedkeuring: null };
+      d2 = baAudit(d, user, r.code, t(`Inhoud gewijzigd na goedkeuring: terug naar Gespecificeerd, nieuwe versie v${r.versie}`, `Content changed after approval: back to Specified, new version v${r.versie}`));
+    }
+    return { ...d2, requirements: d2.requirements.map(x => x.id === r.id ? r : x) };
+  });
   const verwijder = id => {
     if (!confirm(t("Deze requirement verwijderen?", "Delete this requirement?"))) return;
-    wijzigData(d => ({ ...d, requirements: d.requirements.filter(x => x.id !== id) }));
+    wijzigData(d => { const r = d.requirements.find(x => x.id === id); return baAudit({ ...d, requirements: d.requirements.filter(x => x.id !== id) }, user, r?.code || "?", t(`Verwijderd: ${r?.titel || ""}`, `Deleted: ${r?.titel || ""}`)); });
   };
+  const naamStatus = id => BA_REQ_STATUSSEN.find(x => x.id === id)?.[lang] || id;
+  const wijzigReq = (id, fn, audit) => wijzigData(d => {
+    const r = d.requirements.find(x => x.id === id);
+    if (!r) return d;
+    const nieuw = fn(r);
+    const d2 = { ...d, requirements: d.requirements.map(x => x.id === id ? nieuw : x) };
+    return audit ? baAudit(d2, user, r.code, audit(r, nieuw)) : d2;
+  });
+
+  // fix-41: SMART-check met AI voor één requirement.
+  const smartCheck = async r => {
+    setSmartBezig(r.id); setFout(null);
+    try {
+      const begrippen = (data.begrippen || []).map(b => `${b.term}: ${b.definitie}${b.synoniemen.length ? ` (niet: ${b.synoniemen.join(", ")})` : ""}`).join("\n") || "-";
+      const letters = BA_SMART_LETTERS.map(l => `${l.id} – ${l.nl}: ${l.vraag.nl}`).join("\n");
+      const schema = `{${BA_SMART_LETTERS.map(l => `"${l.id}": {"oordeel": "groen|oranje", "toelichting": "één zin"}`).join(", ")}, "voorstel": {"titel": "", "beschrijving": "", "acceptatiecriteria": "Gegeven ... Als ... Dan ..."}, "taal": [{"tekst": "fout fragment letterlijk uit de tekst", "voorstel": "verbeterd fragment"}], "kandidaatBegrippen": [{"term": "", "definitie": ""}]}`;
+      const sys = lang === "nl"
+        ? `Je bent een ervaren business analist. Beoordeel één requirement van dit project op SMART:\n${letters}\nOranje als de letter niet voldoet, groen als hij wel voldoet. Vage woorden (zou, misschien, veel, snel, tijdig, gebruiksvriendelijk, en/of, etc.) maken S oranje. Geef een herschrijfvoorstel dat wel SMART is, met acceptatiecriteria in Gegeven/Als/Dan-vorm; verzin geen getallen die niet uit het project volgen, maar schrijf dan [norm invullen]. Laat 'voorstel' leeg als de requirement al SMART is. Noem spel- en grammaticafouten in 'taal' en vaktermen die nog niet in de begrippenlijst staan in 'kandidaatBegrippen'. Baseer je alleen op dit project. Antwoord uitsluitend met geldige JSON:\n${schema}\n\nProjectcontext:\n${baContext(project)}\n\nBegrippenlijst:\n${begrippen}`
+        : `You are an experienced business analyst. Assess one requirement of this project on SMART:\n${letters}\nOrange if a letter is not met, green if it is. Give a SMART rewrite with Given/When/Then acceptance criteria; do not invent numbers, write [fill in norm]. Leave 'voorstel' empty if already SMART. List language errors in 'taal' and terms missing from the glossary in 'kandidaatBegrippen'. Reply only with valid JSON:\n${schema}\n\nProject context:\n${baContext(project)}\n\nGlossary:\n${begrippen}`;
+      const inhoud = `${r.code} [${r.soort}, ${r.prioriteit || "geen prio"}]\nTitel: ${r.titel}\nBeschrijving: ${r.beschrijving || "-"}\nAcceptatiecriteria: ${r.acceptatiecriteria || "-"}`;
+      const { text, gebruik } = await callClaude({ model, system: sys, messages: [{ role: "user", content: inhoud }], max_tokens: 6000 });
+      onGebruik(gebruik, "requirements");
+      const json = baParseJson(text);
+      const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+      const hash = baHash(baReqTekst(r));
+      const oordelen = {};
+      BA_SMART_LETTERS.forEach(l => { const o = json?.[l.id]; if (o && ["groen", "oranje"].includes(o.oordeel)) oordelen[l.id] = { kleur: o.oordeel, toelichting: str(o.toelichting, 1000), bron: "ai", hash }; });
+      const v = json?.voorstel || {};
+      const voorstel = { titel: str(v.titel, 300), beschrijving: str(v.beschrijving, 5000), acceptatiecriteria: str(v.acceptatiecriteria, 5000) };
+      const bekend = new Set((data.begrippen || []).map(b => b.term.toLowerCase()));
+      setSmartAi(a => ({ ...a, [r.id]: {
+        voorstel: voorstel.titel || voorstel.beschrijving || voorstel.acceptatiecriteria ? voorstel : null,
+        taal: (Array.isArray(json?.taal) ? json.taal : []).slice(0, 10).map(x => ({ tekst: str(x?.tekst, 200), voorstel: str(x?.voorstel, 200) })).filter(x => x.tekst && x.voorstel && baReqTekst(r).includes(x.tekst)),
+        begrippen: (Array.isArray(json?.kandidaatBegrippen) ? json.kandidaatBegrippen : []).slice(0, 10).map(x => ({ term: str(x?.term, 100), definitie: str(x?.definitie, 2000) })).filter(x => x.term && !bekend.has(x.term.toLowerCase())),
+      } }));
+      wijzigReq(r.id, x => ({ ...x, smart: { ...x.smart, ...oordelen } }), () => t(`SMART-check door AI: ${BA_SMART_LETTERS.map(l => `${l.id} ${oordelen[l.id]?.kleur || "–"}`).join(", ")}`, `SMART check by AI`));
+    } catch (e) { setFout(e.message); }
+    setSmartBezig(null);
+  };
+  const wisAi = (r, veld, i) => setSmartAi(a => {
+    const x = a[r.id]; if (!x) return a;
+    return { ...a, [r.id]: { ...x, [veld]: veld === "voorstel" ? null : x[veld].filter((_, j) => j !== i) } };
+  });
+  const acties = {
+    smartCheck,
+    wisAi,
+    status: (r, status) => wijzigReq(r.id, x => ({ ...x, status }), x => t(`Status: ${naamStatus(x.status)} → ${naamStatus(status)}`, `Status: ${x.status} → ${status}`)),
+    smartHandmatig: (r, letter, kleur) => wijzigReq(r.id, x => ({ ...x, smart: { ...x.smart, [letter]: { kleur, toelichting: kleur === "groen" ? t("Voldoet volgens jouw beoordeling.", "Meets according to your judgement.") : t("Voldoet niet volgens jouw beoordeling.", "Does not meet according to your judgement."), bron: "handmatig", hash: baHash(baReqTekst(x)) } } }),
+      () => t(`SMART ${letter} handmatig op ${kleur}`, `SMART ${letter} set to ${kleur} manually`)),
+    accepteer: (r, m) => {
+      let reden = "";
+      if (!m.kandidaat) { reden = prompt(t(`Waarom accepteer je '${m.tekst}'? (bv. een citaat van een stakeholder)`, `Why do you accept '${m.tekst}'?`), "") || ""; if (!reden.trim()) return; }
+      wijzigReq(r.id, x => ({ ...x, taalGeaccepteerd: [...(x.taalGeaccepteerd || []), { sleutel: m.sleutel, reden: reden.trim().slice(0, 500) }].slice(0, 100) }),
+        () => m.kandidaat ? t(`Kandidaat-begrip '${m.tekst}' genegeerd`, `Candidate term '${m.tekst}' ignored`) : t(`'${m.tekst}' geaccepteerd: ${reden.trim()}`, `'${m.tekst}' accepted: ${reden.trim()}`));
+    },
+    vervang: (r, van, naar, aiIndex) => {
+      const re = new RegExp(`(?<![${BA_LETTER}])${baEscape(van)}(?![${BA_LETTER}])`, "giu");
+      const pas = v => (v || "").replace(re, naar);
+      zet({ ...r, titel: pas(r.titel).slice(0, 300), beschrijving: pas(r.beschrijving).slice(0, 5000), acceptatiecriteria: pas(r.acceptatiecriteria).slice(0, 5000) }, true);
+      if (aiIndex !== undefined) wisAi(r, "taal", aiIndex);
+    },
+    herschrijf: (r, v) => {
+      zet({ ...r, titel: v.titel || r.titel, beschrijving: v.beschrijving || r.beschrijving, acceptatiecriteria: v.acceptatiecriteria || r.acceptatiecriteria }, true);
+      wijzigData(d => baAudit(d, user, r.code, t("Herschrijfvoorstel van AI overgenomen", "AI rewrite accepted")));
+      wisAi(r, "voorstel");
+    },
+    begrip: (term, definitie) => wijzigData(d => (d.begrippen || []).some(b => b.term.toLowerCase() === term.toLowerCase()) ? d
+      : baAudit({ ...d, begrippen: [...(d.begrippen || []), baNieuwBegrip({ term, definitie })] }, user, t("Begrippenlijst", "Glossary"), t(`Begrip '${term}' toegevoegd`, `Term '${term}' added`))),
+    goedkeuring: (r, g) => {
+      const sh = (data.stakeholders || []).find(x => x.id === g.door);
+      const gk = { uitkomst: g.uitkomst, door: g.door, doorNaam: sh ? baShNaam(sh) : "", datum: g.datum, opmerking: g.opmerking.trim(), versie: r.versie || 1, vastgelegdDoor: user?.email || "lokaal" };
+      wijzigReq(r.id, x => ({ ...x, status: g.uitkomst, goedkeuring: gk }),
+        () => `${g.uitkomst === "goedgekeurd" ? t("Goedgekeurd", "Approved") : t("Afgewezen", "Rejected")} ${t("door", "by")} ${gk.doorNaam} ${t("op", "on")} ${gk.datum} (v${gk.versie})${gk.opmerking ? ": " + gk.opmerking : ""}`);
+    },
+  };
+  const exporteerCsv = () => baDownloadTekst(baRequirementsCsv(data, lang), `requirements-${slugifyName(project.naam) || "project"}.csv`, "text/csv;charset=utf-8");
   const snelToevoegen = () => { const tekst = snel.trim(); if (!tekst) return; voegToe({ titel: tekst.slice(0, 300) }); setSnel(""); };
 
   // Koppel de door AI genoemde bron (naam of rol) aan een bestaande stakeholder.
@@ -194,7 +402,8 @@ function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik }) {
   );
 
   const controles = baRequirementControles(data, lang);
-  const zichtbaar = reqs.filter(r => !filter || (filter === "geen" ? !r.prioriteit : r.prioriteit === filter));
+  const zichtbaar = reqs.filter(r => !filter || (filter === "geen" ? !r.prioriteit : r.prioriteit === filter))
+    .filter(r => !statusFilter || (statusFilter === "nietsmart" ? !baSmartGroen(r, data, lang) : r.status === statusFilter)); // fix-41
 
   return (
     <div>
@@ -228,9 +437,18 @@ function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik }) {
             <option value="geen">{t("Zonder prioriteit", "No priority")}</option>
           </select>
         </div>
+        <div className="input-row ba-req-balk">
+          <select className="model-select ba-select" style={{ width: "auto" }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label={t("Filter op status", "Filter by status")}>
+            <option value="">{t("Alle statussen", "All statuses")}</option>
+            {BA_REQ_STATUSSEN.map(x => <option key={x.id} value={x.id}>{x[lang]}</option>)}
+            <option value="nietsmart">{t("Nog niet SMART-groen", "Not SMART-green yet")}</option>
+          </select>
+          <button className="btn btn-ghost btn-sm" disabled={reqs.length === 0} onClick={exporteerCsv}>⬇️ {t("CSV voor Jira", "CSV for Jira")}</button>
+        </div>
         {reqs.length === 0 && <p className="ba-hint" style={{ marginTop: 0 }}>{t("Nog geen requirements. Voer ze snel in, haal ze uit een tekst, of gebruik de AI-assistent.", "No requirements yet. Enter them quickly, extract them from text, or use the AI assistant.")}</p>}
-        {zichtbaar.map(r => <BaRequirementKaart key={r.id} r={r} data={data} lang={lang} open={openId === r.id} onToggle={() => setOpenId(openId === r.id ? null : r.id)} onWijzig={zet} onVerwijder={() => verwijder(r.id)} />)}
-        <p className="ba-hint">{t("De SMART-check per requirement en de goedkeuring komen in fix-37.", "The SMART check per requirement and approval come in fix-37.")}</p>
+        {zichtbaar.map(r => <BaRequirementKaart key={r.id} r={r} data={data} lang={lang} open={openId === r.id} onToggle={() => setOpenId(openId === r.id ? null : r.id)} onWijzig={zet} onVerwijder={() => verwijder(r.id)}
+          acties={acties} aiAan={!project.vertrouwelijk} aiBezig={smartBezig} aiResultaat={smartAi[r.id]} />)}
+        <p className="ba-hint">{t("Klik op een letter van de SMART-meter voor uitleg. Statussen: Verzameld → In analyse → Gespecificeerd (alleen als SMART groen is) → Ter goedkeuring → Goedgekeurd of Afgewezen.", "Click a SMART letter for details. Statuses: Gathered → In analysis → Specified (only when SMART-green) → Awaiting approval → Approved or Rejected.")}</p>
       </div>
 
       <div className="doc-section">
@@ -250,6 +468,8 @@ function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik }) {
           </div>
         )}
       </div>
+
+      <BaBegrippenlijst project={project} lang={lang} wijzigData={wijzigData} user={user} />
 
       <BaAiGesprek
         stap={{ id: "requirements", naam: { nl: "Requirements", en: "Requirements" } }}

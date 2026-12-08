@@ -1,5 +1,6 @@
 // fix-33: gedeelde testhulp. Opent de app met nagebootste Firebase, AI en CDN's,
 // en met nep-bestandskiezers zodat lokaal opslaan en openen testbaar is.
+// fix-41: SMART-check-mock en project met requirements/begrippen/RACI.
 // fix-40: stakeholdervoorstellen met varianten en een niet-genoemde stakeholder.
 // fix-39: AI-mock voor het RACI-voorstel.
 // fix-37: AI-mock voor het stakeholdergesprek (ronde-1-antwoorden).
@@ -20,6 +21,12 @@ function aiAntwoord(body: AiAanroep): string {
   if (s.includes("Zet het gesprek om") && s.includes("Doel")) {
     return JSON.stringify({ waarom: "Klanten wachten te lang", doelenEnRendement: "Snellere afhandeling", succesVraag: "Binnen 24 uur",
       kerndoelen: [{ omschrijving: "Snellere afhandeling klantvragen", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur" }] });
+  }
+  // fix-41: SMART-check van één requirement
+  if (s.includes("Beoordeel één requirement")) {
+    return JSON.stringify({ S: { oordeel: "groen", toelichting: "Duidelijk wie en wat." }, M: { oordeel: "oranje", toelichting: "Geen norm." }, A: { oordeel: "groen", toelichting: "Haalbaar." }, R: { oordeel: "groen", toelichting: "Past bij het kerndoel." }, T: { oordeel: "oranje", toelichting: "Geen acceptatiecriteria." },
+      voorstel: { titel: "Klant ziet de status van zijn vraag", beschrijving: "", acceptatiecriteria: "Gegeven een open vraag\nAls de klant de app opent\nDan ziet hij de status binnen 2 seconden" },
+      taal: [{ tekst: "statsu", voorstel: "status" }, { tekst: "staat niet in de tekst", voorstel: "x" }], kandidaatBegrippen: [{ term: "Afhandeltijd", definitie: "Tijd tussen melding en antwoord." }] });
   }
   // fix-39: RACI-voorstel per activiteit
   if (s.includes("RACI-verdeling")) {
@@ -86,12 +93,15 @@ export async function nieuwCloudProject(page: Page, naam: string) {
 }
 
 // fix-36: opent een lokaal project met een compleet kerndoel en de opgegeven stakeholders (rollen).
-export async function openProjectMetDoel(page: Page, rollen: string[] = [], extra: { vertrouwelijk?: boolean } = {}) {
+// fix-41: extra.requirements (deelobjecten), extra.begrippen en extra.raci (rol -> {activiteit: letter}).
+export async function openProjectMetDoel(page: Page, rollen: string[] = [], extra: { vertrouwelijk?: boolean; requirements?: any[]; begrippen?: any[]; raci?: Record<string, any> } = {}) {
   const bestand = await page.evaluate(async ({ rollen, extra }) => {
     const w = window as any;
     const p = w.baNieuwProject({ naam: "Proef", opslag: "lokaal", vertrouwelijk: !!extra.vertrouwelijk }, { email: "t@t.nl" });
     p.data.doel.kerndoelen = [{ id: "k1", omschrijving: "Snellere afhandeling", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur", redenGeenNulmeting: "" }];
-    p.data.stakeholders = rollen.map((r: string) => w.baNieuweStakeholder({ rol: r, soort: "gebruiker" }));
+    p.data.stakeholders = rollen.map((r: string) => w.baNieuweStakeholder({ rol: r, soort: "gebruiker", raci: (extra.raci || {})[r] || {} }));
+    (extra.requirements || []).forEach((r: any) => p.data.requirements.push(w.baNieuweRequirement(p.data.requirements, { kerndoelId: "k1", prioriteit: "Must", ...r })));
+    p.data.begrippen = extra.begrippen || [];
     return w.baSerialiseer(p, null);
   }, { rollen, extra });
   await page.evaluate(t => ((window as any).__toOpen = t), bestand);

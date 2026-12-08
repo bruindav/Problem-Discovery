@@ -5,7 +5,7 @@ const { useState, useEffect, useRef, useCallback } = React;
 
 // Build-versielabel: handmatig bijgewerkt bij elke push, zichtbaar in het menu.
 // Zo is bij elke test direct duidelijk welke fix daadwerkelijk live staat.
-const APP_BUILD = "fix-40 · 2026-12-06";
+const APP_BUILD = "fix-41 · 2026-12-08";
 
 // fix-31: de tarieven staan niet meer in de code maar in config/pricing.json,
 // met de datum waarop ze zijn gecontroleerd. Deze waarden zijn alleen een

@@ -2,6 +2,7 @@
 // opslagkeuze (cloud of lokaal bestand), openen van een lokaal bestand en het
 // projectdashboard met AI-kosten.
 // fix-36: stap Requirements (verzamelen en analyseren).
+// fix-41: requirements krijgen de gebruiker mee voor het auditspoor; nummering vervolgstappen bijgewerkt.
 // fix-32: stappen Doel en succes en Stakeholders werkend, AI-gesprek per stap, open punten op het dashboard.
 
 const BA_STAPPEN = [
@@ -10,10 +11,10 @@ const BA_STAPPEN = [
   { id: "stakeholders", naam: { nl: "Stakeholders", en: "Stakeholders" }, fix: null,
     uitleg: { nl: "Identificeren in drie rondes, typeren en de RACI-matrix.", en: "Identify in three rounds, classify and the RACI matrix." } },
   { id: "requirements", naam: { nl: "Requirements", en: "Requirements" }, fix: null,
-    uitleg: { nl: "Verzamelen en analyseren; SMART-check en goedkeuring volgen in fix-37.", en: "Gather and analyse; SMART check and approval follow in fix-37." } },
-  { id: "rules", naam: { nl: "Business rules", en: "Business rules" }, fix: "fix-38",
+    uitleg: { nl: "Verzamelen, analyseren, SMART maken en goedkeuren; met begrippenlijst en CSV-export (fix-41).", en: "Gather, analyse, make SMART and approve; with glossary and CSV export (fix-41)." } },
+  { id: "rules", naam: { nl: "Business rules", en: "Business rules" }, fix: "fix-42",
     uitleg: { nl: "Regels in Als/Dan-vorm, gekoppeld aan requirements.", en: "Rules in If/Then form, linked to requirements." } },
-  { id: "businesscase", naam: { nl: "Business case", en: "Business case" }, fix: "fix-39 t/m fix-41",
+  { id: "businesscase", naam: { nl: "Business case", en: "Business case" }, fix: "fix-43 t/m fix-45",
     uitleg: { nl: "Analyse, go/no-go, opties, schrijven, review en presenteren.", en: "Analysis, go/no-go, options, writing, review and presenting." } },
 ];
 
@@ -345,7 +346,7 @@ function BusinessAnalyse({ user, lang, model, setFbError }) {
         {melding && <div className="ba-melding">{melding}</div>}
         {stap === "doel" && <BaDoelStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
         {stap === "stakeholders" && <BaStakeholdersStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
-        {stap === "requirements" && <BaRequirementsStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
+        {stap === "requirements" && <BaRequirementsStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} user={user} />}
         <div className="input-row" style={{ marginTop: "1rem" }}>
           <button className="btn btn-primary btn-sm" onClick={opslaan} disabled={bezig}>💾 {t("Opslaan", "Save")}</button>
           {stap === "doel" && baDoelCompleet(project.data) && <button className="btn btn-ghost btn-sm" onClick={() => { setStap("stakeholders"); window.scrollTo(0, 0); }}>{t("Verder naar Stakeholders", "Continue to Stakeholders")} →</button>}

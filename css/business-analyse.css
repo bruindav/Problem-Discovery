@@ -163,3 +163,28 @@ body.ba-ai-open .scroll-top-btn{display:none}
 .ba-raci-info:hover,.ba-raci-info[aria-expanded=true]{border-color:#6366f1;color:#e8e8f0}
 .ba-raci-uitleg{font-size:.8rem;color:#c8c8d8;margin-top:.35rem;line-height:1.4;max-width:22rem}
 .ba-raci-uitleg strong{font-family:monospace;color:#e8e8f0;margin-right:.25rem}
+
+/* fix-41: SMART-meter, taalcheck, goedkeuring, historie */
+.ba-smart{display:inline-flex;gap:.2rem;flex:none}
+.ba-smart-letter{display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.7rem;border-radius:6px;font-family:monospace;font-weight:700;font-size:.85rem;border:1px solid #3a3a4e;color:#9a9aae;background:#22222f;cursor:default}
+.ba-smart-letter[role=button]{cursor:pointer}
+.ba-smart.klein .ba-smart-letter{width:1.15rem;height:1.15rem;font-size:.65rem;border-radius:4px}
+.ba-smart-letter.k-groen{background:#1f3a2c;border-color:#7fd4a8;color:#7fd4a8}
+.ba-smart-letter.k-oranje{background:#3d2f18;border-color:#ffcf70;color:#ffcf70}
+.ba-smart-letter.actief{outline:2px solid #6366f1;outline-offset:1px}
+.ba-smart-blok{margin-top:.9rem;padding-top:.7rem;border-top:1px solid #2e2e3e}
+.ba-smart-detail{margin-top:.5rem;font-size:.85rem;line-height:1.45;color:#c8c8d8}
+.ba-smart-oordeel{margin-top:.3rem;padding:.35rem .55rem;border-radius:6px;background:#22222f}
+.ba-smart-oordeel.k-groen{color:#7fd4a8}.ba-smart-oordeel.k-oranje{color:#ffcf70}
+.ba-taal{margin-top:.8rem}
+.ba-markering{font-size:.85rem;line-height:1.45;padding:.4rem 0;border-bottom:1px solid #2a2a38;color:#d8d8e4}
+.ba-markering mark{background:#3d2f18;color:#ffcf70;border-radius:3px;padding:0 .2rem}
+.ba-markering.kandidaat mark{background:#26264a;color:#c4c4f4}
+.ba-goedkeuring{margin-top:.9rem;padding:.7rem;border:1px solid #3a3a4e;border-radius:8px}
+.ba-goedkeuring-uitkomst{margin-top:.7rem;font-size:.85rem;padding:.4rem .6rem;border-radius:6px;background:#1f3a2c;color:#7fd4a8}
+.ba-goedkeuring-uitkomst.afgewezen{background:#3d2020;color:#ff9a9a}
+.ba-historie{margin-top:.8rem;font-size:.8rem;color:#b4b4c4}
+.ba-historie summary{cursor:pointer}
+.ba-historie-regel{padding:.2rem 0;overflow-wrap:anywhere}
+.ba-req-balk{margin:0 0 .6rem;flex-wrap:wrap}
+.session-meta .ba-smart{vertical-align:-2px;margin-right:.25rem}

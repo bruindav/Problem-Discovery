@@ -3,6 +3,36 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-41",
+      "datum": "2026-12-08",
+      "omschrijving": "requirements SMART maken en goedkeuren: SMART-meter per requirement (regels + AI), taalcheck met vaagwoordenlijst, begrippenlijst met begrippencheck, acceptatiecriteria, statussen, goedkeuring namens stakeholder, auditspoor, CSV voor Jira",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/smart.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "taalcheck markeert vaagwoorden zonder AI, ook bij een vertrouwelijk project",
+            "begrippencheck: afgekeurd synoniem vervangen door de vaste term",
+            "een vaagwoord accepteren met een reden komt in de historie",
+            "AI-SMART-check: oordelen per letter, herschrijfvoorstel, taal en begrip",
+            "goedkeuren: alleen als SMART groen is, standaard de A uit de RACI, en terug naar Gespecificeerd na wijziging",
+            "CSV voor Jira bevat code, prioriteit en acceptatiecriteria",
+            "begrippenlijst exporteren en importeren in een ander project",
+            "nieuwe velden blijven bewaard en worden gecontroleerd bij inlezen"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-40",
       "datum": "2026-12-06",
       "omschrijving": "geen dubbele of niet-genoemde stakeholders uit het AI-gesprek: varianten herkend (ook t.o.v. bestaande), citaat van de gebruiker verplicht, AI krijgt projectcontext",

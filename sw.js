@@ -13,7 +13,8 @@
 // fix-38: duidelijkere ronde-1-vraag.
 // fix-39: RACI-uitleg en AI-voorstel.
 // fix-40: geen dubbele stakeholdervoorstellen.
-const CACHE = "pd-shell-v11";
+// fix-41: SMART, taalcheck, begrippenlijst (ba-smart.jsx).
+const CACHE = "pd-shell-v12";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -28,6 +29,7 @@ const SHELL = [
   "/js/ba-ai.jsx",
   "/js/ba-doel.jsx",
   "/js/ba-stakeholders.jsx",
+  "/js/ba-smart.jsx",
   "/js/ba-requirements.jsx",
   "/js/ba-app.jsx",
   "/js/testoverzicht.jsx",

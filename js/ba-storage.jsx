@@ -15,7 +15,7 @@ const BA_MAX_TEKST = 20000;
 //   fase, aangemaakt, gewijzigd, eigenaar, members[],
 //   aiTotaal: { vragen, inputTokens, outputTokens, kostenEur },
 //   aiGebruik: [ { model, inputTokens, outputTokens, kostenUsd, kostenEur, stap, datum } ],
-//   data: { doel, stakeholders, identificatie, gesprekken, requirements, reqAnalyse } }   (fix-32, fix-36)
+//   data: { doel, stakeholders, identificatie, gesprekken, requirements, reqAnalyse, begrippen, activiteit } }   (fix-32, fix-36, fix-41)
 
 // fix-32: inhoud van de stappen. Zelfde vorm in de cloud (veld "data") en in het bestand.
 function baLeegData() {
@@ -26,6 +26,8 @@ function baLeegData() {
     gesprekken: {},
     requirements: [],            // fix-36
     reqAnalyse: null,            // fix-36: laatste AI-analyse van de set
+    begrippen: [],               // fix-41: begrippenlijst
+    activiteit: [],              // fix-41: auditspoor (alleen toevoegen)
   };
 }
 
@@ -84,7 +86,22 @@ function baNormaliseerData(d) {
     beschrijving: str(r?.beschrijving, 5000),
     soort: een(r?.soort, ["functioneel", "niet-functioneel"], "functioneel"),
     prioriteit: een(r?.prioriteit, ["", "Must", "Should", "Could", "Won't"], ""),
-    status: een(r?.status, ["verzameld", "in analyse"], "verzameld"),
+    status: een(r?.status, ["verzameld", "in analyse", "gespecificeerd", "ter goedkeuring", "goedgekeurd", "afgewezen"], "verzameld"), // fix-41: alle statussen
+    // fix-41: acceptatiecriteria, SMART-beoordeling, geaccepteerde taalmarkeringen, versie en goedkeuring
+    acceptatiecriteria: str(r?.acceptatiecriteria, 5000),
+    smart: (() => {
+      const uit = {};
+      ["S", "M", "A", "R", "T"].forEach(l => { const o = r?.smart?.[l]; if (o && typeof o === "object" && ["groen", "oranje"].includes(o.kleur)) uit[l] = { kleur: o.kleur, toelichting: str(o.toelichting, 1000), bron: een(o.bron, ["ai", "handmatig"], "handmatig"), hash: str(o.hash, 20) }; });
+      return uit;
+    })(),
+    taalGeaccepteerd: Array.isArray(r?.taalGeaccepteerd) ? r.taalGeaccepteerd.slice(0, 100).map(a => ({ sleutel: str(a?.sleutel, 100).toLowerCase(), reden: str(a?.reden, 500) })).filter(a => a.sleutel) : [],
+    versie: Math.max(1, Math.min(9999, Math.floor(Number(r?.versie)) || 1)),
+    goedkeuring: r?.goedkeuring && typeof r.goedkeuring === "object" ? {
+      uitkomst: een(r.goedkeuring.uitkomst, ["goedgekeurd", "afgewezen"], "goedgekeurd"),
+      door: shIds.has(r.goedkeuring.door) ? r.goedkeuring.door : "",
+      doorNaam: str(r.goedkeuring.doorNaam, 200), datum: str(r.goedkeuring.datum, 40), opmerking: str(r.goedkeuring.opmerking, 2000),
+      versie: Math.max(1, Math.floor(Number(r.goedkeuring.versie)) || 1), vastgelegdDoor: str(r.goedkeuring.vastgelegdDoor, 200),
+    } : null,
     bronStakeholders: Array.isArray(r?.bronStakeholders) ? r.bronStakeholders.filter(id => shIds.has(id)).slice(0, 50) : [],
     kerndoelId: kdIds.has(r?.kerndoelId) ? r.kerndoelId : "",
     bron: str(r?.bron, 200),
@@ -99,9 +116,15 @@ function baNormaliseerData(d) {
     bevindingen: Array.isArray(ra.bevindingen) ? ra.bevindingen.slice(0, 50).map(b => ({ soort: str(b?.soort, 40), tekst: str(b?.tekst, 1000), requirements: Array.isArray(b?.requirements) ? b.requirements.filter(c => typeof c === "string").slice(0, 20).map(c => c.slice(0, 12)) : [] })) : [],
   } : null;
 
+  // fix-41: begrippenlijst en auditspoor
+  const begrippen = baNormaliseerBegrippen(d.begrippen);
+  const activiteit = Array.isArray(d.activiteit) ? d.activiteit.slice(-5000).map(a => ({ id: str(a?.id, 80) || crypto.randomUUID(), datum: str(a?.datum, 40), wie: str(a?.wie, 200), object: str(a?.object, 100), wat: str(a?.wat, 500) })) : [];
+
   return {
     requirements,
     reqAnalyse,
+    begrippen,
+    activiteit,
     doel: { waarom: str(doel.waarom, BA_MAX_TEKST), doelenEnRendement: str(doel.doelenEnRendement, BA_MAX_TEKST), succesVraag: str(doel.succesVraag, BA_MAX_TEKST), kerndoelen },
     stakeholders,
     identificatie: { ronde1, ronde2Gedaan: id.ronde2Gedaan === true, ronde2Notities: str(id.ronde2Notities, 4000) },
