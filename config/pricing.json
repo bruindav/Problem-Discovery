@@ -1,11 +1,50 @@
 {
-  "_toelichting": "fix-31: tarieven voor de kostenweergave per AI-vraag. Prijzen in dollar per miljoen tokens. Controleer ze bij elke wijziging op https://platform.claude.com/docs/en/about-claude/pricing en pas de datum aan. usdNaarEur is de wisselkoers van 1 dollar naar euro.",
-  "gecontroleerd": "2026-12-04",
+  "_toelichting": "fix-31/fix-42: tarieven voor de kostenweergave per AI-vraag, in dollar per miljoen tokens. Controleer ze bij elke wijziging (Claude: bronTarieven, OpenAI: bronTarievenOpenAI) en pas de datum aan. usdNaarEur is de wisselkoers van 1 dollar naar euro. aanbieder bepaalt in welke keuzelijst een model staat.",
+  "gecontroleerd": "2026-12-11",
   "bronTarieven": "https://platform.claude.com/docs/en/about-claude/pricing",
   "usdNaarEur": 0.915,
   "bronWisselkoers": "EUR/USD rond 1,09 eind november 2026; met de hand bij te werken",
   "modellen": {
-    "claude-haiku-5-5": { "in": 0.10, "out": 0.50, "grensLangePrompt": 100000, "inLang": 0.50, "outLang": 2.50 },
-    "claude-sonnet-5-5": { "in": 2.00, "out": 10.00 }
-  }
+    "claude-haiku-5-5": {
+      "naam": "Claude Haiku 5.5",
+      "aanbieder": "anthropic",
+      "in": 0.1,
+      "out": 0.5,
+      "grensLangePrompt": 100000,
+      "inLang": 0.5,
+      "outLang": 2.5
+    },
+    "claude-sonnet-5-5": {
+      "naam": "Claude Sonnet 5.5",
+      "aanbieder": "anthropic",
+      "in": 2.0,
+      "out": 10.0
+    },
+    "gpt-6-luna": {
+      "naam": "GPT-6 Luna (goedkoop)",
+      "aanbieder": "openai",
+      "in": 0.1,
+      "out": 0.5
+    },
+    "gpt-6.1-terra": {
+      "naam": "GPT-6.1 Terra",
+      "aanbieder": "openai",
+      "in": 1.0,
+      "out": 5.0
+    },
+    "gpt-6.2-sol": {
+      "naam": "GPT-6.2 Sol (preciezer)",
+      "aanbieder": "openai",
+      "in": 2.0,
+      "out": 10.0
+    },
+    "m365-copilot": {
+      "naam": "Microsoft 365 Copilot",
+      "aanbieder": "copilot",
+      "in": 0,
+      "out": 0,
+      "licentie": true
+    }
+  },
+  "bronTarievenOpenAI": "https://developers.openai.com/api/docs/pricing"
 }

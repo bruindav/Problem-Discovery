@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<!-- fix-42: terugkeerpagina voor het aanmelden bij Microsoft 365 Copilot (MSAL v5 popup). -->
+<html lang="nl"><head><meta charset="utf-8"><title>Aanmelden…</title></head>
+<body>
+<p>Aanmelden bij Microsoft… dit venster sluit vanzelf.</p>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@5.31.1/lib/redirect-bridge/msal-redirect-bridge.min.js"></script>
+<script>window.msalRedirectBridge.broadcastResponseToMainFrame().catch(function (e) { document.body.textContent = "Aanmelden mislukt: " + e.message; });</script>
+</body></html>

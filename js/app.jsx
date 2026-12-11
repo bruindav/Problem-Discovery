@@ -1,6 +1,7 @@
 // fix-31: hoofdcomponent App verplaatst uit index.html; schakelt tussen de modules Business Analyse en Problem Discovery.
 // fix-32: geeft het gekozen AI-model door aan Business Analyse.
 // fix-33: verborgen testoverzicht via lang drukken op het fixnummer.
+// fix-42: menu 'AI-account'; ook Problem Discovery gebruikt het ingestelde AI-account (via callClaude).
 
 function App() {
   const [fbReady, setFbReady] = useState(!!window._fbReady);
@@ -57,6 +58,8 @@ function App() {
     setCanInstall(false);
   };
   const [toonTests, setToonTests] = useState(false);
+  const [toonAiAccount, setToonAiAccount] = useState(false); // fix-42
+  const aiAccount = useAiAccount();
   const langDrukken = useLangDrukken(() => setToonTests(true));
   const openInfo = (kind) => { setShowMenu(false); setInfoPage(kind); window.scrollTo(0, 0); };
 
@@ -239,19 +242,7 @@ function App() {
     history.push({ role: "user", content: userMsg });
     const systemContext = `${SYSTEM_PROMPT(lang)}\n\nHuidige fase: ${stage.label[lang]}\nHuidige vraag was: ${stage.questions[questionIndex][lang]}\n\n${isLastQ && !isLastStage ? `Na je reactie, introduceer de volgende fase: "${INTERVIEW_STAGES[stageIndex+1].label[lang]}" en stel de eerste vraag.` : isLastStage && isLastQ ? "Dit was de laatste vraag. Geef een afsluitende samenvatting en zeg dat het document nu gegenereerd kan worden via de knop bovenaan." : "Stel een verdiepende vervolgvraag OF beweeg naar de volgende vraag als het antwoord volledig is."}`;
     try {
-      const idToken = await window._fbAuth.currentUser.getIdToken();
-      const resp = await fetch("/api/claude", {
-        method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer "+idToken},
-        body: JSON.stringify({ model, max_tokens:4000, system:systemContext, messages:history })
-      });
-      const data = await resp.json();
-      const aiText = extractText(data);
-      if (!resp.ok || !aiText) {
-        throw new Error(
-          data.error?.message || data.error ||
-          `Onverwacht antwoord (status ${resp.status}): ${JSON.stringify(data).slice(0,300)}`
-        );
-      }
+      const { text: aiText, gebruik } = await callClaude({ model, max_tokens:4000, system:systemContext, messages:history });
       let newStage = stageIndex, newQ = questionIndex;
       if (isLastQ && !isLastStage) { newStage = stageIndex+1; newQ = 0; }
       else if (!isLastQ) { newQ = questionIndex+1; }
@@ -262,9 +253,9 @@ function App() {
         role:"assistant", content:aiText, createdAt:serverTimestamp(), stageIndex:newStage
       });
       setStageIndex(newStage); setQuestionIndex(newQ);
-      const inTok = data.usage?.input_tokens || 0;
-      const outTok = data.usage?.output_tokens || 0;
-      const cost = calcCost(model, inTok, outTok);
+      const inTok = gebruik.inputTokens;
+      const outTok = gebruik.outputTokens;
+      const cost = gebruik.kostenUsd;
       await updateDoc(fbDoc(window._fbDb, "pd_sessions", activeSession.id), {
         stageIndex:newStage, questionIndex:newQ,
         costUsd: increment(cost), inputTokens: increment(inTok), outputTokens: increment(outTok)
@@ -308,19 +299,7 @@ function App() {
 Belangrijk: zorg dat de output 100% geldige JSON is. Gebruik GEEN letterlijke regelovergangen binnen een stringwaarde — gebruik daar \\n voor. Reageer ALLEEN met de JSON, geen uitleg of markdown.
 Interview:\n${convo}`;
     try {
-      const idToken = await window._fbAuth.currentUser.getIdToken();
-      const resp = await fetch("/api/claude", {
-        method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer "+idToken},
-        body: JSON.stringify({ model, max_tokens:8192, messages:[{role:"user",content:prompt}] })
-      });
-      const data = await resp.json();
-      const rawText = extractText(data);
-      if (!resp.ok || !rawText) {
-        throw new Error(
-          data.error?.message || data.error ||
-          `Onverwacht antwoord (status ${resp.status}): ${JSON.stringify(data).slice(0,300)}`
-        );
-      }
+      const { text: rawText, gebruik } = await callClaude({ model, max_tokens:8192, messages:[{role:"user",content:prompt}] });
       const raw = rawText.replace(/```json|```/g,"").trim();
       let parsed;
       try {
@@ -329,7 +308,7 @@ Interview:\n${convo}`;
         try {
           parsed = JSON.parse(sanitizeJsonText(raw));
         } catch (parseErr2) {
-          const truncated = data.stop_reason === "max_tokens";
+          const truncated = false; // fix-42: een afgebroken antwoord geeft al een melding in callClaude
           throw new Error(
             (truncated
               ? (lang==="nl" ? "Antwoord was te lang en is afgekapt. " : "Response was too long and got cut off. ")
@@ -341,9 +320,9 @@ Interview:\n${convo}`;
       await setDoc(fbDoc(window._fbDb, "pd_documents", activeSession.id), {
         ...parsed, sessionId:activeSession.id, updatedAt:serverTimestamp()
       });
-      const inTok = data.usage?.input_tokens || 0;
-      const outTok = data.usage?.output_tokens || 0;
-      const cost = calcCost(model, inTok, outTok);
+      const inTok = gebruik.inputTokens;
+      const outTok = gebruik.outputTokens;
+      const cost = gebruik.kostenUsd;
       await updateDoc(fbDoc(window._fbDb, "pd_sessions", activeSession.id), {
         costUsd: increment(cost), inputTokens: increment(inTok), outputTokens: increment(outTok)
       });
@@ -376,16 +355,7 @@ ${text}
 
 Verwerk het commentaar in het blok. Behoud de structuur en alle sleutels exact en wijzig alleen wat het commentaar vereist. Schrijf in de taal van de bestaande tekst.
 Geef ALLEEN geldige JSON terug met exact deze sleutels: ${sec.fields.join(", ")}. Gebruik GEEN letterlijke regelovergangen binnen een stringwaarde — gebruik daar \\n voor. Geen uitleg of markdown.`;
-      const idToken = await window._fbAuth.currentUser.getIdToken();
-      const resp = await fetch("/api/claude", {
-        method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer "+idToken},
-        body: JSON.stringify({ model, max_tokens:4096, messages:[{role:"user",content:prompt}] })
-      });
-      const data = await resp.json();
-      const rawText = extractText(data);
-      if (!resp.ok || !rawText) {
-        throw new Error(data.error?.message || data.error || `Onverwacht antwoord (status ${resp.status}): ${JSON.stringify(data).slice(0,300)}`);
-      }
+      const { text: rawText, gebruik } = await callClaude({ model, max_tokens:4096, messages:[{role:"user",content:prompt}] });
       const raw = rawText.replace(/```json|```/g,"").trim();
       let parsed;
       try { parsed = JSON.parse(raw); }
@@ -398,9 +368,9 @@ Geef ALLEEN geldige JSON terug met exact deze sleutels: ${sec.fields.join(", ")}
         role:"comment", content:text, sectionKey:key, createdAt:serverTimestamp(),
         stageIndex, authorName, authorEmail:user.email
       });
-      const inTok = data.usage?.input_tokens || 0, outTok = data.usage?.output_tokens || 0;
+      const inTok = gebruik.inputTokens, outTok = gebruik.outputTokens;
       await updateDoc(fbDoc(window._fbDb, "pd_sessions", activeSession.id), {
-        costUsd: increment(calcCost(model, inTok, outTok)), inputTokens: increment(inTok), outputTokens: increment(outTok)
+        costUsd: increment(gebruik.kostenUsd), inputTokens: increment(inTok), outputTokens: increment(outTok)
       });
       setCommentText(""); setCommentSection(null);
     } catch(e) {
@@ -603,11 +573,15 @@ Tot zo!`
               </div>
             </div>
             <div className="side-menu-section">
+              <label>{t("AI-account","AI account")}</label>
+              <button className="btn btn-ghost btn-sm ai-account-knop" onClick={()=>{ setShowMenu(false); setToonAiAccount(true); }}>🤖 {aiAccountLabel(lang, model)}</button>
+            </div>
+            {["app","anthropic"].includes(aiAccount.aanbieder) && <div className="side-menu-section">
               <label>{t("AI-model","AI model")}</label>
               <select className="model-select" style={{width:"100%"}} value={model} onChange={e=>changeModel(e.target.value)}>
                 {MODELS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
-            </div>
+            </div>}
             <div className="side-menu-section">
               <label>{t("Module","Module")}</label>
               <div className="side-menu-links">
@@ -629,6 +603,7 @@ Tot zo!`
       )}
 
       {toonTests && <Testoverzicht lang={lang} onSluit={()=>setToonTests(false)} />}
+      {toonAiAccount && <AiAccountDialoog lang={lang} onSluit={()=>setToonAiAccount(false)} />}
 
       {fbError && (
         <div className="fb-error-banner">

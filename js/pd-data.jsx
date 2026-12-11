@@ -1,4 +1,5 @@
 // fix-31: Problem Discovery-gegevens (fasen, vragen, prompts, info-pagina's) verplaatst uit index.html.
+// fix-42: privacytekst noemt de AI-dienst die je kiest bij AI-account.
 
 // fix-29: blokken van het verslag waarop commentaar gegeven kan worden.
 const DOC_SECTIONS = {
@@ -200,12 +201,12 @@ const INFO_PAGES = {
       { h: { nl: "Met wie worden gegevens gedeeld?", en: "Who is data shared with?" }, body: {
         nl: [["Google (Firebase Authentication en Firestore): inloggen en opslag van sessies, berichten en documenten.",
               "Cloudflare: hosting van de app en de server-component die aanvragen doorstuurt.",
-              "Anthropic: de tekst van het interview wordt naar hun AI-dienst gestuurd om vervolgvragen en documenten te maken.",
+              "De AI-dienst die je kiest bij 'AI-account': Anthropic (Claude), OpenAI, Azure OpenAI van je werkgever of Microsoft 365 Copilot. De tekst van je vraag gaat naar die dienst om antwoorden, voorstellen en documenten te maken. Een eigen API-sleutel blijft alleen op je apparaat; bij OpenAI en Azure gaat hij met het verzoek mee via de server van de app, die hem niet bewaart.",
               "Andere geautoriseerde gebruikers van de app: zij zien alle sessies, berichten en documenten."],
              "Deze partijen kunnen gegevens ook buiten de Europese Economische Ruimte verwerken. Voor hun eigen verwerking gelden hun voorwaarden en privacyverklaringen."],
         en: [["Google (Firebase Authentication and Firestore): login and storage of sessions, messages and documents.",
               "Cloudflare: hosting of the app and the server component that forwards requests.",
-              "Anthropic: the interview text is sent to their AI service to create follow-up questions and documents.",
+              "The AI service you choose under 'AI account': Anthropic (Claude), OpenAI, your employer's Azure OpenAI or Microsoft 365 Copilot. The text of your question is sent to that service. Your own API key stays on your device; for OpenAI and Azure it travels with the request via the app's server, which does not store it.",
               "Other authorised users of the app: they see all sessions, messages and documents."],
              "These parties may also process data outside the European Economic Area. Their own terms and privacy statements apply to their processing."] } },
       { h: { nl: "Hoe lang bewaren we gegevens?", en: "How long is data kept?" }, body: {

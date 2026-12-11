@@ -3,6 +3,7 @@
 // - 'Voorstellen maken' zet het gesprek om in voorstellen per veld; niets wordt opgeslagen zonder 'Overnemen'.
 // - Bij elk AI-antwoord staan model, tokens en kosten (REQ-006).
 // - Bij een vertrouwelijk project is het AI-gesprek uitgeschakeld (REQ-005).
+// fix-42: kosten en modelnaam volgen het ingestelde AI-account; het paneel toont welk account wordt gebruikt.
 // fix-40: 'Voorstellen maken' krijgt de projectcontext mee (o.a. bestaande stakeholders) en een
 //         optionele extra instructie per stap.
 // fix-35: assistent blijft bij dit project (geen uitweidingen over eerdere projecten), max. twee keer doorvragen per vraag.
@@ -29,7 +30,7 @@ function baContext(project) {
 
 function baSchatKosten(model, tekst) {
   const inTok = Math.ceil((tekst || "").length / 4) + 400;
-  return calcCostEur(model, inTok, 300);
+  return calcCostEur(aiEffectiefModel(model), inTok, 300);
 }
 
 function baParseJson(tekst) {
@@ -41,7 +42,8 @@ function baParseJson(tekst) {
 
 function BaGebruikRegel({ gebruik }) {
   if (!gebruik) return null;
-  const naam = gebruik.model.includes("sonnet") ? "Sonnet" : "Haiku";
+  const naam = aiModelNaam(gebruik.model);
+  if (PRICING.modellen[gebruik.model]?.licentie) return <div className="ba-gebruik">{naam} · kosten vallen onder je licentie</div>;
   return <div className="ba-gebruik">{naam} · {(gebruik.inputTokens + gebruik.outputTokens).toLocaleString("nl-NL")} tokens · {formatEuro(gebruik.kostenEur)}</div>;
 }
 
@@ -179,7 +181,8 @@ Rules: if the user asks for help with one specific question, focus on that quest
         <span className="ba-ai-label">AI</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong>{t("AI-assistent", "AI assistant")} · {stap.naam[lang]}</strong>
-          <div className="ba-schatting">{t("± per antwoord", "± per answer")} {formatEuro(baSchatKosten(model, systeem))}</div>
+          <div className="ba-schatting">{t("± per antwoord", "± per answer")} {PRICING.modellen[aiEffectiefModel(model)]?.licentie ? t("inbegrepen in licentie", "included in licence") : formatEuro(baSchatKosten(model, systeem))}</div>
+          <div className="ba-ai-account">{aiAccountLabel(lang, model)}</div>
         </div>
         <button className="btn-icon" onClick={onSluit} title={t("Sluiten", "Close")}>✕</button>
       </div>

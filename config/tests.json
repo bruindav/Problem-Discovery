@@ -3,6 +3,53 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-42",
+      "datum": "2026-12-11",
+      "omschrijving": "AI-account instelbaar per gebruiker: Claude via de app (alleen eigenaar), eigen Anthropic-sleutel, OpenAI, Azure OpenAI of Microsoft 365 Copilot; sleutel alleen op het apparaat; ook voor Problem Discovery",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/ai-account.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "standaard: Claude via de app, via de eigen proxy",
+            "eigen Anthropic-sleutel: rechtstreeks naar Anthropic en nooit in de database",
+            "OpenAI: via het doorgeefluik met eigen sleutel en model; kosten met OpenAI-tarief",
+            "Azure OpenAI: weigert een adres zonder https en gebruikt de deploymentnaam",
+            "Microsoft 365 Copilot: Graph Chat API zonder webzoeken, kosten onder de licentie",
+            "zonder sleutel een duidelijke melding, en wissen haalt alles van het apparaat"
+          ]
+        },
+        {
+          "type": "Playwright (zonder browser)",
+          "bestand": "e2e/worker.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "het AI-account van de app is alleen voor de eigenaar",
+            "zonder OWNER_EMAILS geldt de toegangslijst (zoals vóór fix-42)",
+            "het doorgeefluik stuurt de eigen sleutel door naar OpenAI en nooit de sleutel van de app",
+            "het doorgeefluik is geen open proxy: alleen Azure OpenAI-adressen en een geldige login"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/pd-ai.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "het interview gebruikt het ingestelde account en telt de kosten mee"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-41",
       "datum": "2026-12-08",
       "omschrijving": "requirements SMART maken en goedkeuren: SMART-meter per requirement (regels + AI), taalcheck met vaagwoordenlijst, begrippenlijst met begrippencheck, acceptatiecriteria, statussen, goedkeuring namens stakeholder, auditspoor, CSV voor Jira",

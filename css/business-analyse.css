@@ -188,3 +188,10 @@ body.ba-ai-open .scroll-top-btn{display:none}
 .ba-historie-regel{padding:.2rem 0;overflow-wrap:anywhere}
 .ba-req-balk{margin:0 0 .6rem;flex-wrap:wrap}
 .session-meta .ba-smart{vertical-align:-2px;margin-right:.25rem}
+
+/* fix-42: AI-account */
+.ai-account{max-width:480px;max-height:90dvh;overflow:auto}
+.ai-keuzes{display:flex;flex-direction:column;gap:.1rem;margin:.4rem 0 .4rem}
+.ai-keuzes .ba-check{margin-top:.3rem}
+.ba-ai-account{font-size:.72rem;color:#9a9aae;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-account-knop{width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

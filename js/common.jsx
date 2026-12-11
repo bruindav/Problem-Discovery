@@ -5,7 +5,7 @@ const { useState, useEffect, useRef, useCallback } = React;
 
 // Build-versielabel: handmatig bijgewerkt bij elke push, zichtbaar in het menu.
 // Zo is bij elke test direct duidelijk welke fix daadwerkelijk live staat.
-const APP_BUILD = "fix-41 · 2026-12-08";
+const APP_BUILD = "fix-42 · 2026-12-11";
 
 // fix-31: de tarieven staan niet meer in de code maar in config/pricing.json,
 // met de datum waarop ze zijn gecontroleerd. Deze waarden zijn alleen een
@@ -16,7 +16,7 @@ let PRICING = {
   modellen: {
     "claude-haiku-5-5": { in: 0.10, out: 0.50, grensLangePrompt: 100000, inLang: 0.50, outLang: 2.50 },
     "claude-sonnet-5-5": { in: 2.00, out: 10.00 },
-  },
+  }, // fix-42: de echte lijst (ook OpenAI en Copilot) staat in config/pricing.json
 };
 fetch("config/pricing.json", { cache: "no-store" })
   .then(r => (r.ok ? r.json() : null))
@@ -30,7 +30,8 @@ fetch("config/pricing.json", { cache: "no-store" })
 
 // Kosten in dollars. Haiku heeft een hoger tarief voor prompts boven de grens.
 function calcCost(modelId, inputTokens, outputTokens) {
-  const p = PRICING.modellen[modelId] || PRICING.modellen["claude-haiku-5-5"];
+  const p = PRICING.modellen[modelId]; // fix-42: onbekend model (of Copilot-licentie) = geen kosten per vraag
+  if (!p) return 0;
   const lang = p.grensLangePrompt && inputTokens > p.grensLangePrompt;
   const pin = lang ? p.inLang : p.in;
   const pout = lang ? p.outLang : p.out;
@@ -46,38 +47,9 @@ function formatEuro(bedrag) {
 // fix-31: één plek om de AI aan te roepen via de Worker-proxy. Geeft naast de
 // tekst ook het gebruik terug (model, tokens, kosten), zodat elke module de
 // kosten per AI-vraag kan tonen en bewaren.
+// fix-42: alle AI-aanroepen lopen via aiRoep (js/ai-account.jsx), die het ingestelde AI-account gebruikt.
 async function callClaude({ model, system, messages, max_tokens = 4000 }) {
-  const idToken = await window._fbAuth.currentUser.getIdToken();
-  const resp = await fetch("/api/claude", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
-    body: JSON.stringify({ model, max_tokens, system, messages }),
-  });
-  const data = await resp.json();
-  const text = extractText(data);
-  if (!resp.ok || !text) {
-    // fix-33: duidelijke melding als het model zijn tokenbudget opmaakte aan denkwerk.
-    if (resp.ok && data.stop_reason === "max_tokens") {
-      throw new Error("Het AI-antwoord was te lang en is afgebroken voordat er tekst kwam. Probeer het opnieuw of stel een kortere vraag.");
-    }
-    throw new Error(
-      data.error?.message || data.error ||
-      `Onverwacht antwoord (status ${resp.status}): ${JSON.stringify(data).slice(0, 300)}`
-    );
-  }
-  const inputTokens = data.usage?.input_tokens || 0;
-  const outputTokens = data.usage?.output_tokens || 0;
-  return {
-    text,
-    gebruik: {
-      model,
-      inputTokens,
-      outputTokens,
-      kostenUsd: calcCost(model, inputTokens, outputTokens),
-      kostenEur: calcCostEur(model, inputTokens, outputTokens),
-      datum: new Date().toISOString(),
-    },
-  };
+  return aiRoep({ model, system, messages, max_tokens });
 }
 
 

@@ -1,5 +1,7 @@
 // fix-33: gedeelde testhulp. Opent de app met nagebootste Firebase, AI en CDN's,
 // en met nep-bestandskiezers zodat lokaal opslaan en openen testbaar is.
+// fix-42: mocks voor eigen AI-accounts: Anthropic direct, /api/relay (OpenAI, Azure) en Microsoft Graph (Copilot).
+//         Elke aanroep komt in 'aanroepen' met url en headers.
 // fix-41: SMART-check-mock en project met requirements/begrippen/RACI.
 // fix-40: stakeholdervoorstellen met varianten en een niet-genoemde stakeholder.
 // fix-39: AI-mock voor het RACI-voorstel.
@@ -13,7 +15,7 @@ const HIER = dirname(fileURLToPath(import.meta.url));
 const NM = join(HIER, "..", "node_modules");
 const FAKE_FB = readFileSync(join(HIER, "fake-firebase.js"), "utf8");
 
-export type AiAanroep = { system: string; messages: { role: string; content: string }[] };
+export type AiAanroep = { system: string; messages: { role: string; content: string }[]; url?: string; headers?: Record<string, string>; ruw?: any };
 
 // Antwoorden van de nagebootste AI, afhankelijk van de systeemprompt.
 function aiAntwoord(body: AiAanroep): string {
@@ -67,10 +69,27 @@ export async function openApp(page: Page, aanroepen: AiAanroep[] = []) {
   });
   await page.route("**/*", route => {
     const u = route.request().url();
-    if (u.includes("/api/claude")) {
-      const body = JSON.parse(route.request().postData() || "{}");
-      aanroepen.push(body);
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ content: [{ type: "text", text: aiAntwoord(body) }], usage: { input_tokens: 1200, output_tokens: 80 } }) });
+    const req = route.request();
+    if (u.includes("/api/claude") || u.startsWith("https://api.anthropic.com/")) {
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+      const body = JSON.parse(req.postData() || "{}");
+      aanroepen.push({ ...body, url: u, headers: req.headers() });
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ content: [{ type: "text", text: aiAntwoord(body) }], usage: { input_tokens: 1200, output_tokens: 80 } }) });
+    }
+    if (u.includes("/api/relay")) {
+      const ruw = JSON.parse(req.postData() || "{}");
+      const sys = ruw.messages?.[0]?.role === "system" ? ruw.messages[0].content : "";
+      const body = { system: sys, messages: (ruw.messages || []).filter((m: any) => m.role !== "system") };
+      aanroepen.push({ ...body, url: u, headers: req.headers(), ruw });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: aiAntwoord(body) }, finish_reason: "stop" }], usage: { prompt_tokens: 1000, completion_tokens: 100 } }) });
+    }
+    if (u.startsWith("https://graph.microsoft.com/")) {
+      const ruw = JSON.parse(req.postData() || "{}");
+      if (u.endsWith("/copilot/conversations")) return route.fulfill({ status: 201, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ id: "gesprek-1" }) });
+      const tekst: string = ruw.message?.text || "";
+      const body = { system: tekst, messages: [] };
+      aanroepen.push({ ...body, url: u, headers: req.headers(), ruw });
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ id: "gesprek-1", messages: [{ text: "echo" }, { text: aiAntwoord(body) }] }) });
     }
     if (u.includes("react-dom@18")) return route.fulfill({ path: join(NM, "react-dom/umd/react-dom.development.js"), contentType: "application/javascript" });
     if (u.includes("react@18")) return route.fulfill({ path: join(NM, "react/umd/react.development.js"), contentType: "application/javascript" });
