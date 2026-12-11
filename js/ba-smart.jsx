@@ -1,3 +1,4 @@
+// fix-43: requirements importeren uit CSV (baParseCsv, baCsvNaarRequirements).
 // fix-41: SMART-check, taalcheck (vaagwoordenlijst), begrippenlijst met begrippencheck,
 // auditspoor en CSV-export voor requirements (ontwerp B3 en B5, stap 3 en 4).
 // De taalcheck en de begrippencheck draaien in de browser, zonder AI, dus ook bij vertrouwelijke projecten.
@@ -228,4 +229,77 @@ function BaBegrippenlijst({ project, lang, wijzigData, user }) {
       {melding && <div className="ba-melding" style={{ marginTop: ".6rem" }}>{melding}</div>}
     </div>
   );
+}
+
+// ---- fix-43: requirements importeren uit CSV (Jira-export, spreadsheet of de eigen export) ----
+// Leest CSV met komma, puntkomma of tab als scheidingsteken, aanhalingstekens en regels binnen een veld.
+function baParseCsv(tekst) {
+  tekst = tekst.replace(/^﻿/, "");
+  const eersteRegel = tekst.split(/\r?\n/, 1)[0] || "";
+  const tel = c => (eersteRegel.match(new RegExp(c === "\t" ? "\\t" : c, "g")) || []).length;
+  const sep = [",", ";", "\t"].sort((a, b) => tel(b) - tel(a))[0];
+  const rijen = []; let rij = [], veld = "", tussen = false;
+  for (let i = 0; i < tekst.length; i++) {
+    const c = tekst[i];
+    if (tussen) {
+      if (c === '"' && tekst[i + 1] === '"') { veld += '"'; i++; }
+      else if (c === '"') tussen = false;
+      else veld += c;
+    } else if (c === '"' && veld === "") tussen = true;
+    else if (c === sep) { rij.push(veld); veld = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && tekst[i + 1] === "\n") i++;
+      rij.push(veld); veld = "";
+      if (rij.some(v => v.trim())) rijen.push(rij);
+      rij = [];
+      if (rijen.length > 1001) break;
+    } else veld += c;
+  }
+  rij.push(veld);
+  if (rij.some(v => v.trim())) rijen.push(rij);
+  return rijen;
+}
+// Kolomnamen die we herkennen (Nederlands, Engels en Jira).
+const BA_IMPORT_KOLOMMEN = {
+  titel: ["summary", "titel", "title", "naam", "requirement", "onderwerp"],
+  beschrijving: ["description", "beschrijving", "omschrijving", "toelichting"],
+  acceptatiecriteria: ["acceptatiecriteria", "acceptance criteria", "acceptance criterion", "acceptatiecriterium"],
+  prioriteit: ["priority", "prioriteit", "moscow", "prio"],
+  soort: ["soort", "type", "requirement type"],
+  code: ["code", "id", "key", "issue key", "sleutel"],
+};
+const BA_PRIO_MAP = { must: "Must", "must have": "Must", highest: "Must", blocker: "Must", critical: "Must", should: "Should", "should have": "Should", high: "Should", could: "Could", "could have": "Could", medium: "Could", "won't": "Won't", wont: "Won't", "won't have": "Won't", low: "Won't", lowest: "Won't" };
+
+// Zet CSV-tekst om in kandidaat-requirements. Status, goedkeuring en SMART-oordelen worden bewust NIET
+// overgenomen: die leg je in de app zelf vast (auditspoor).
+function baCsvNaarRequirements(tekst, bestaandeTitels = [], lang = "nl") {
+  const t = (nl, en) => (lang === "nl" ? nl : en);
+  const rijen = baParseCsv(tekst);
+  if (rijen.length < 2) throw new Error(t("Het bestand bevat geen kopregel met daaronder requirements.", "The file has no header row with requirements below it."));
+  const kop = rijen[0].map(k => k.trim().toLowerCase());
+  const kolom = {};
+  Object.entries(BA_IMPORT_KOLOMMEN).forEach(([veld, namen]) => { const i = kop.findIndex(k => namen.includes(k)); if (i >= 0) kolom[veld] = i; });
+  if (kolom.titel === undefined) throw new Error(t(`Geen kolom voor de titel gevonden. Gebruik bijvoorbeeld 'Summary' of 'Titel'. Gevonden kolommen: ${rijen[0].join(", ").slice(0, 200)}`, "No title column found (e.g. 'Summary' or 'Title')."));
+  const bekend = new Set(bestaandeTitels.map(x => x.trim().toLowerCase()));
+  const gezien = new Set();
+  const waarde = (r, veld) => (kolom[veld] === undefined ? "" : String(r[kolom[veld]] || "").trim());
+  return rijen.slice(1, 1001).map((r, i) => {
+    const code = waarde(r, "code").slice(0, 40);
+    let titel = waarde(r, "titel");
+    if (code && titel.startsWith(code + " ")) titel = titel.slice(code.length + 1); // eigen export: "REQ-001 Titel"
+    let beschrijving = waarde(r, "beschrijving");
+    let acceptatiecriteria = waarde(r, "acceptatiecriteria");
+    const m = beschrijving.match(/\n*(Acceptatiecriteria|Acceptance criteria):\n([\s\S]*)$/i); // eigen export: criteria in Description
+    if (m && !acceptatiecriteria) { acceptatiecriteria = m[2].trim(); beschrijving = beschrijving.slice(0, m.index).trim(); }
+    const prio = BA_PRIO_MAP[waarde(r, "prioriteit").toLowerCase()] || "";
+    const soortRuw = waarde(r, "soort").toLowerCase();
+    const soort = /niet|non/.test(soortRuw) ? "niet-functioneel" : "functioneel";
+    const sleutel = titel.toLowerCase();
+    const dubbel = bekend.has(sleutel) || gezien.has(sleutel);
+    if (titel) gezien.add(sleutel);
+    return {
+      rij: i + 2, titel: titel.slice(0, 300), beschrijving: beschrijving.slice(0, 5000), acceptatiecriteria: acceptatiecriteria.slice(0, 5000),
+      prioriteit: prio, soort, code, dubbel, leeg: !titel,
+    };
+  });
 }

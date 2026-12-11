@@ -3,6 +3,40 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-43",
+      "datum": "2026-12-11",
+      "omschrijving": "requirements importeren uit CSV (Jira-export, spreadsheet of de eigen export) met voorbeeld en keuze per rij; dubbele titels staan uit; nieuwe codes, status Verzameld, regel in de historie",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/req-import.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "Jira-CSV: voorbeeld, prioriteit vertaald, dubbele titel staat uit, import met nieuwe codes en bron",
+            "de eigen CSV-export is weer te importeren: titel zonder code, acceptatiecriteria apart",
+            "puntkomma als scheidingsteken (Excel NL) en Nederlandse kolomnamen",
+            "een bestand zonder titelkolom of van het verkeerde type wordt geweigerd"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/stakeholder-dubbel.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "de AI krijgt de bestaande stakeholders en de instructie om alleen genoemde stakeholders op te nemen"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-42",
       "datum": "2026-12-11",
       "omschrijving": "AI-account instelbaar per gebruiker: Claude via de app (alleen eigenaar), eigen Anthropic-sleutel, OpenAI, Azure OpenAI of Microsoft 365 Copilot; sleutel alleen op het apparaat; ook voor Problem Discovery",

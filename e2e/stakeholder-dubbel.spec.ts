@@ -1,3 +1,4 @@
+// fix-43: wacht op de omzet-aanroep.
 // fix-40: geen dubbele of niet-genoemde stakeholders uit het AI-gesprek.
 import { test, expect } from "@playwright/test";
 import { openApp, openProjectMetDoel, AiAanroep } from "./support/app";
@@ -35,7 +36,9 @@ test.describe("fix-40: stakeholdervoorstellen zonder dubbelingen", () => {
     await openApp(page, aanroepen);
     await openProjectMetDoel(page, ["Architect"]);
     await gesprekMetVoorstellen(page);
-    const omzetten = aanroepen.find(a => a.system.includes("Zet het gesprek om"))!;
+    // fix-43: wachten tot de omzet-aanroep binnen is (de test was soms te vroeg)
+    await expect.poll(() => aanroepen.some(a => (a.system || "").includes("Zet het gesprek om"))).toBe(true);
+    const omzetten = aanroepen.find(a => (a.system || "").includes("Zet het gesprek om"))!;
     expect(omzetten.system).toContain("alleen stakeholders op die de gebruiker zelf in dit gesprek noemt");
     expect(omzetten.messages[0].content).toContain("Stakeholder: Architect");
   });

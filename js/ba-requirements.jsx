@@ -2,6 +2,7 @@
 // Snel invoeren, requirements uit geplakte tekst halen (AI), indelen (functioneel/niet-functioneel),
 // MoSCoW-prioriteit, koppelen aan bron-stakeholders en een kerndoel, controles op de set
 // en een AI-analyse op dubbelingen, tegenstrijdigheden en gaten.
+// fix-43: requirements importeren uit een CSV-bestand, met voorbeeld en keuze per rij.
 // fix-41: SMART-check per requirement (regels + AI), taalcheck en begrippencheck met accepteren of vervangen,
 //         acceptatiecriteria, statussen tot en met goedkeuring, auditspoor, versie na wijziging,
 //         begrippenlijst en CSV-export voor Jira. Hulpfuncties staan in ba-smart.jsx.
@@ -329,6 +330,32 @@ function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik, user 
         () => `${g.uitkomst === "goedgekeurd" ? t("Goedgekeurd", "Approved") : t("Afgewezen", "Rejected")} ${t("door", "by")} ${gk.doorNaam} ${t("op", "on")} ${gk.datum} (v${gk.versie})${gk.opmerking ? ": " + gk.opmerking : ""}`);
     },
   };
+  // fix-43: importeren. Eerst een voorbeeld; pas na 'Importeren' komen ze in het project, als nieuw verzameld.
+  const [importVoorbeeld, setImportVoorbeeld] = useState(null); // { bestand, rijen: [{..., mee}] }
+  const leesImport = async e => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    setFout(null);
+    try {
+      if (f.size > 2_000_000) throw new Error(t("Het bestand is groter dan 2 MB.", "The file is larger than 2 MB."));
+      if (!/\.(csv|txt|tsv)$/i.test(f.name)) throw new Error(t("Kies een CSV-bestand. Een Excel-bestand sla je eerst op als CSV.", "Choose a CSV file. Save an Excel file as CSV first."));
+      const rijen = baCsvNaarRequirements(await f.text(), reqs.map(r => r.titel), lang).map(r => ({ ...r, mee: !r.dubbel && !r.leeg }));
+      setImportVoorbeeld({ bestand: f.name.slice(0, 120), rijen });
+    } catch (err) { setFout(t("Importeren mislukt: ", "Import failed: ") + err.message); }
+  };
+  const importeer = () => {
+    const gekozen = importVoorbeeld.rijen.filter(r => r.mee && !r.leeg);
+    wijzigData(d => {
+      let lijst = [...d.requirements];
+      gekozen.forEach(r => {
+        if (lijst.length >= 1000) return;
+        lijst.push(baNieuweRequirement(lijst, { titel: r.titel, beschrijving: r.beschrijving, acceptatiecriteria: r.acceptatiecriteria, prioriteit: r.prioriteit, soort: r.soort,
+          bron: `${t("Import", "Import")}: ${importVoorbeeld.bestand}${r.code ? ` (${r.code})` : ""}`.slice(0, 200) }));
+      });
+      return baAudit({ ...d, requirements: lijst }, user, t("Requirements", "Requirements"), t(`${gekozen.length} requirements geïmporteerd uit ${importVoorbeeld.bestand}`, `${gekozen.length} requirements imported from ${importVoorbeeld.bestand}`));
+    });
+    setImportVoorbeeld(null);
+  };
   const exporteerCsv = () => baDownloadTekst(baRequirementsCsv(data, lang), `requirements-${slugifyName(project.naam) || "project"}.csv`, "text/csv;charset=utf-8");
   const snelToevoegen = () => { const tekst = snel.trim(); if (!tekst) return; voegToe({ titel: tekst.slice(0, 300) }); setSnel(""); };
 
@@ -444,7 +471,27 @@ function BaRequirementsStap({ project, lang, model, wijzigData, onGebruik, user 
             <option value="nietsmart">{t("Nog niet SMART-groen", "Not SMART-green yet")}</option>
           </select>
           <button className="btn btn-ghost btn-sm" disabled={reqs.length === 0} onClick={exporteerCsv}>⬇️ {t("CSV voor Jira", "CSV for Jira")}</button>
+          <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>⬆️ {t("Importeren (CSV)", "Import (CSV)")}<input type="file" accept=".csv,.tsv,.txt,text/csv" hidden onChange={leesImport} /></label>
         </div>
+        {importVoorbeeld && (
+          <div className="ba-import">
+            <div className="ba-label">{t(`Voorbeeld van de import uit ${importVoorbeeld.bestand}`, `Import preview from ${importVoorbeeld.bestand}`)}</div>
+            <p className="ba-hint" style={{ marginTop: 0 }}>{t("Vink aan wat je wilt overnemen. Ze komen erbij als 'Verzameld', met nieuwe codes; status, goedkeuring en SMART-oordelen uit het bestand worden niet overgenomen. Dubbele titels staan uit.", "Tick what to import. They are added as 'Gathered' with new codes; status, approval and SMART judgements are not imported. Duplicate titles are unticked.")}</p>
+            <div className="ba-import-lijst">
+              {importVoorbeeld.rijen.map((r, i) => (
+                <label key={i} className={`ba-check ba-import-rij ${r.leeg ? "leeg" : ""}`}>
+                  <input type="checkbox" disabled={r.leeg} checked={r.mee} onChange={e => setImportVoorbeeld(v => ({ ...v, rijen: v.rijen.map((x, j) => j === i ? { ...x, mee: e.target.checked } : x) }))} />
+                  <span><strong>{r.titel || t(`(rij ${r.rij} heeft geen titel)`, `(row ${r.rij} has no title)`)}</strong>
+                    <span className="session-meta"> {[r.code, r.prioriteit, r.soort === "niet-functioneel" ? t("niet-functioneel", "non-functional") : "", r.acceptatiecriteria ? t("met acceptatiecriteria", "with acceptance criteria") : "", r.dubbel ? t("bestaat al", "already exists") : ""].filter(Boolean).join(" · ")}</span></span>
+                </label>
+              ))}
+            </div>
+            <div className="comment-actions">
+              <button className="btn btn-primary btn-sm" disabled={!importVoorbeeld.rijen.some(r => r.mee)} onClick={importeer}>{t(`Importeren (${importVoorbeeld.rijen.filter(r => r.mee).length})`, `Import (${importVoorbeeld.rijen.filter(r => r.mee).length})`)}</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setImportVoorbeeld(null)}>{t("Annuleren", "Cancel")}</button>
+            </div>
+          </div>
+        )}
         {reqs.length === 0 && <p className="ba-hint" style={{ marginTop: 0 }}>{t("Nog geen requirements. Voer ze snel in, haal ze uit een tekst, of gebruik de AI-assistent.", "No requirements yet. Enter them quickly, extract them from text, or use the AI assistant.")}</p>}
         {zichtbaar.map(r => <BaRequirementKaart key={r.id} r={r} data={data} lang={lang} open={openId === r.id} onToggle={() => setOpenId(openId === r.id ? null : r.id)} onWijzig={zet} onVerwijder={() => verwijder(r.id)}
           acties={acties} aiAan={!project.vertrouwelijk} aiBezig={smartBezig} aiResultaat={smartAi[r.id]} />)}
