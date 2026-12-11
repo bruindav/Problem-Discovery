@@ -2,6 +2,7 @@
 // opslagkeuze (cloud of lokaal bestand), openen van een lokaal bestand en het
 // projectdashboard met AI-kosten.
 // fix-36: stap Requirements (verzamelen en analyseren).
+// fix-44: stap Business rules beschikbaar; open punten van de regels op het dashboard.
 // fix-41: requirements krijgen de gebruiker mee voor het auditspoor; nummering vervolgstappen bijgewerkt.
 // fix-32: stappen Doel en succes en Stakeholders werkend, AI-gesprek per stap, open punten op het dashboard.
 
@@ -12,9 +13,9 @@ const BA_STAPPEN = [
     uitleg: { nl: "Identificeren in drie rondes, typeren en de RACI-matrix.", en: "Identify in three rounds, classify and the RACI matrix." } },
   { id: "requirements", naam: { nl: "Requirements", en: "Requirements" }, fix: null,
     uitleg: { nl: "Verzamelen, analyseren, SMART maken en goedkeuren; met begrippenlijst en CSV-export (fix-41).", en: "Gather, analyse, make SMART and approve; with glossary and CSV export (fix-41)." } },
-  { id: "rules", naam: { nl: "Business rules", en: "Business rules" }, fix: "fix-42",
-    uitleg: { nl: "Regels in Als/Dan-vorm, gekoppeld aan requirements.", en: "Rules in If/Then form, linked to requirements." } },
-  { id: "businesscase", naam: { nl: "Business case", en: "Business case" }, fix: "fix-43 t/m fix-45",
+  { id: "rules", naam: { nl: "Business rules", en: "Business rules" }, fix: null, // fix-44
+    uitleg: { nl: "Regels in Als/Dan-vorm met eigenaar, gekoppeld aan requirements; conflictcheck en bevestiging.", en: "Rules in If/Then form with owner, linked to requirements; conflict check and confirmation." } },
+  { id: "businesscase", naam: { nl: "Business case", en: "Business case" }, fix: "fix-45 t/m fix-47",
     uitleg: { nl: "Analyse, go/no-go, opties, schrijven, review en presenteren.", en: "Analysis, go/no-go, options, writing, review and presenting." } },
 ];
 
@@ -327,7 +328,7 @@ function BusinessAnalyse({ user, lang, model, setFbError }) {
     </div>
   );
 
-  const controles = [...baStakeholderControles(project.data, lang), ...baRequirementControles(project.data, lang)]; // fix-36: ook requirements
+  const controles = [...baStakeholderControles(project.data, lang), ...baRequirementControles(project.data, lang), ...baRuleControles(project.data, lang)]; // fix-36: requirements; fix-44: business rules
   const kerndoelOpen = (project.data.doel.kerndoelen || []).filter(k => !baKerndoelCompleet(k)).length;
 
   if (stap) {
@@ -347,10 +348,12 @@ function BusinessAnalyse({ user, lang, model, setFbError }) {
         {stap === "doel" && <BaDoelStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
         {stap === "stakeholders" && <BaStakeholdersStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} />}
         {stap === "requirements" && <BaRequirementsStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} user={user} />}
+        {stap === "rules" && <BaRulesStap project={project} lang={lang} model={model} wijzigData={wijzigData} onGebruik={registreerAi} user={user} />}
         <div className="input-row" style={{ marginTop: "1rem" }}>
           <button className="btn btn-primary btn-sm" onClick={opslaan} disabled={bezig}>💾 {t("Opslaan", "Save")}</button>
           {stap === "doel" && baDoelCompleet(project.data) && <button className="btn btn-ghost btn-sm" onClick={() => { setStap("stakeholders"); window.scrollTo(0, 0); }}>{t("Verder naar Stakeholders", "Continue to Stakeholders")} →</button>}
           {stap === "stakeholders" && <button className="btn btn-ghost btn-sm" onClick={() => { setStap("requirements"); window.scrollTo(0, 0); }}>{t("Verder naar Requirements", "Continue to Requirements")} →</button>}
+          {stap === "requirements" && <button className="btn btn-ghost btn-sm" onClick={() => { setStap("rules"); window.scrollTo(0, 0); }}>{t("Verder naar Business rules", "Continue to Business rules")} →</button>}
           <button className="btn btn-ghost btn-sm" onClick={() => setStap(null)}>← {t("Terug naar het project", "Back to the project")}</button>
         </div>
       </div>

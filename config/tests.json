@@ -3,6 +3,35 @@
   "repo": "https://github.com/bruindav/problem-discovery/blob/main/",
   "fixes": [
     {
+      "fix": "fix-44",
+      "datum": "2026-12-11",
+      "omschrijving": "stap Business rules: regels met code, type, Als/Dan-vorm, bron, eigenaar, voorbeeld en gekoppelde requirements; taalcheck; bevestigen namens eigenaar met historie; AI uit tekst of requirements en conflictcheck; export Markdown",
+      "groepen": [
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/rules.spec.ts",
+          "status": "nieuw",
+          "tests": [
+            "snel invoeren geeft BR-001; een actievoorwaarde zonder 'Als … dan …' is een fout",
+            "bevestigen kan pas met eigenaar en zonder vage woorden; wijzigen daarna geeft Concept v2",
+            "AI haalt regels uit tekst en koppelt bestaande requirements; de requirementkaart toont de regel",
+            "conflictcheck toont bevindingen en de kosten tellen mee bij Business rules",
+            "export als Markdown bevat regel, type en eigenaar",
+            "bij inlezen: onbekende requirements vervallen en 'bevestigd' zonder bevestiging wordt Concept",
+            "bij een vertrouwelijk project zijn er geen AI-knoppen bij Business rules"
+          ]
+        },
+        {
+          "type": "Playwright (end-to-end)",
+          "bestand": "e2e/versie.spec.ts",
+          "status": "aangepast",
+          "tests": [
+            "het menu toont het fixnummer"
+          ]
+        }
+      ]
+    },
+    {
       "fix": "fix-43",
       "datum": "2026-12-11",
       "omschrijving": "requirements importeren uit CSV (Jira-export, spreadsheet of de eigen export) met voorbeeld en keuze per rij; dubbele titels staan uit; nieuwe codes, status Verzameld, regel in de historie",

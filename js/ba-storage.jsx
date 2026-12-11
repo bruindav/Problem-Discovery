@@ -15,7 +15,7 @@ const BA_MAX_TEKST = 20000;
 //   fase, aangemaakt, gewijzigd, eigenaar, members[],
 //   aiTotaal: { vragen, inputTokens, outputTokens, kostenEur },
 //   aiGebruik: [ { model, inputTokens, outputTokens, kostenUsd, kostenEur, stap, datum } ],
-//   data: { doel, stakeholders, identificatie, gesprekken, requirements, reqAnalyse, begrippen, activiteit } }   (fix-32, fix-36, fix-41)
+//   data: { doel, stakeholders, identificatie, gesprekken, requirements, reqAnalyse, begrippen, activiteit, rules, rulesAnalyse } }   (fix-32, fix-36, fix-41, fix-44)
 
 // fix-32: inhoud van de stappen. Zelfde vorm in de cloud (veld "data") en in het bestand.
 function baLeegData() {
@@ -28,6 +28,8 @@ function baLeegData() {
     reqAnalyse: null,            // fix-36: laatste AI-analyse van de set
     begrippen: [],               // fix-41: begrippenlijst
     activiteit: [],              // fix-41: auditspoor (alleen toevoegen)
+    rules: [],                   // fix-44: business rules
+    rulesAnalyse: null,          // fix-44: laatste conflictcheck
   };
 }
 
@@ -120,7 +122,38 @@ function baNormaliseerData(d) {
   const begrippen = baNormaliseerBegrippen(d.begrippen);
   const activiteit = Array.isArray(d.activiteit) ? d.activiteit.slice(-5000).map(a => ({ id: str(a?.id, 80) || crypto.randomUUID(), datum: str(a?.datum, 40), wie: str(a?.wie, 200), object: str(a?.object, 100), wat: str(a?.wat, 500) })) : [];
 
+  // fix-44: business rules
+  const reqIds = new Set(requirements.map(r => r.id));
+  const rules = Array.isArray(d.rules) ? d.rules.slice(0, 500).map(r => ({
+    id: str(r?.id, 80) || crypto.randomUUID(),
+    code: /^BR-\d{3,4}$/.test(r?.code || "") ? r.code : "",
+    naam: str(r?.naam, 200), regel: str(r?.regel, 3000),
+    type: een(r?.type, ["beperking", "actievoorwaarde", "berekening", "afleiding"], "beperking"),
+    bron: str(r?.bron, 300), voorbeeld: str(r?.voorbeeld, 2000),
+    eigenaarId: shIds.has(r?.eigenaarId) ? r.eigenaarId : "",
+    requirementIds: Array.isArray(r?.requirementIds) ? r.requirementIds.filter(id => reqIds.has(id)).slice(0, 200) : [],
+    status: een(r?.status, ["concept", "bevestigd", "vervallen"], "concept"),
+    versie: Math.max(1, Math.min(9999, Math.floor(Number(r?.versie)) || 1)),
+    bevestiging: r?.bevestiging && typeof r.bevestiging === "object" ? {
+      door: shIds.has(r.bevestiging.door) ? r.bevestiging.door : "", doorNaam: str(r.bevestiging.doorNaam, 200), datum: str(r.bevestiging.datum, 40),
+      versie: Math.max(1, Math.floor(Number(r.bevestiging.versie)) || 1), vastgelegdDoor: str(r.bevestiging.vastgelegdDoor, 200),
+    } : null,
+    taalGeaccepteerd: Array.isArray(r?.taalGeaccepteerd) ? r.taalGeaccepteerd.slice(0, 100).map(a => ({ sleutel: str(a?.sleutel, 100).toLowerCase(), reden: str(a?.reden, 500) })).filter(a => a.sleutel) : [],
+    aangemaakt: str(r?.aangemaakt, 40),
+  })) : [];
+  rules.forEach(r => { if (r.status === "bevestigd" && !r.bevestiging) r.status = "concept"; });
+  let brNr = 0;
+  rules.forEach(r => { const n = Number((r.code || "").slice(3)); if (n > brNr) brNr = n; });
+  rules.forEach(r => { if (!r.code) r.code = "BR-" + String(++brNr).padStart(3, "0"); });
+  const rla = d.rulesAnalyse;
+  const rulesAnalyse = rla && typeof rla === "object" ? {
+    datum: str(rla.datum, 40),
+    bevindingen: Array.isArray(rla.bevindingen) ? rla.bevindingen.slice(0, 50).map(b => ({ soort: str(b?.soort, 40), tekst: str(b?.tekst, 1000), rules: Array.isArray(b?.rules) ? b.rules.filter(c => typeof c === "string").slice(0, 20).map(c => c.slice(0, 12)) : [] })) : [],
+  } : null;
+
   return {
+    rules,
+    rulesAnalyse,
     requirements,
     reqAnalyse,
     begrippen,

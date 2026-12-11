@@ -14,9 +14,10 @@
 // fix-39: RACI-uitleg en AI-voorstel.
 // fix-40: geen dubbele stakeholdervoorstellen.
 // fix-41: SMART, taalcheck, begrippenlijst (ba-smart.jsx).
+// fix-44: stap Business rules (ba-rules.jsx).
 // fix-43: requirements importeren uit CSV.
 // fix-42: AI-account per gebruiker (ai-account.jsx); /api/relay gaat net als /api/claude buiten de cache.
-const CACHE = "pd-shell-v14";
+const CACHE = "pd-shell-v15";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -34,6 +35,7 @@ const SHELL = [
   "/js/ai-account.jsx",
   "/js/ba-smart.jsx",
   "/js/ba-requirements.jsx",
+  "/js/ba-rules.jsx",
   "/js/ba-app.jsx",
   "/js/testoverzicht.jsx",
   "/js/app.jsx",

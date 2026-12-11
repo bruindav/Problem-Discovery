@@ -2,6 +2,7 @@
 // en met nep-bestandskiezers zodat lokaal opslaan en openen testbaar is.
 // fix-42: mocks voor eigen AI-accounts: Anthropic direct, /api/relay (OpenAI, Azure) en Microsoft Graph (Copilot).
 //         Elke aanroep komt in 'aanroepen' met url en headers.
+// fix-44: mocks voor business rules.
 // fix-41: SMART-check-mock en project met requirements/begrippen/RACI.
 // fix-40: stakeholdervoorstellen met varianten en een niet-genoemde stakeholder.
 // fix-39: AI-mock voor het RACI-voorstel.
@@ -23,6 +24,16 @@ function aiAntwoord(body: AiAanroep): string {
   if (s.includes("Zet het gesprek om") && s.includes("Doel")) {
     return JSON.stringify({ waarom: "Klanten wachten te lang", doelenEnRendement: "Snellere afhandeling", succesVraag: "Binnen 24 uur",
       kerndoelen: [{ omschrijving: "Snellere afhandeling klantvragen", succesmaat: "Afhandeltijd", nulmeting: "72 uur", streefwaarde: "24 uur" }] });
+  }
+  // fix-44: business rules uit tekst/requirements en conflictcheck
+  if (s.includes("Haal business rules uit")) {
+    return JSON.stringify({ rules: [
+      { naam: "Afsluiten vraagt oorzaak", regel: "Een melding mag niet worden afgesloten zonder oorzaak.", type: "beperking", bron: "Werkinstructie meldingen", voorbeeld: "", requirements: ["REQ-001"] },
+      { naam: "Waarschuwen bij storing", regel: "Als een brug langer dan 30 minuten storing heeft, dan wordt de verkeerscentrale gewaarschuwd.", type: "actievoorwaarde", bron: "Beleid", voorbeeld: "", requirements: ["REQ-999"] },
+    ] });
+  }
+  if (s.includes("Controleer deze business rules")) {
+    return JSON.stringify({ bevindingen: [{ soort: "overlap", tekst: "BR-001 en BR-002 zeggen hetzelfde.", rules: ["BR-001", "BR-002"] }] });
   }
   // fix-41: SMART-check van één requirement
   if (s.includes("Beoordeel één requirement")) {
@@ -113,7 +124,7 @@ export async function nieuwCloudProject(page: Page, naam: string) {
 
 // fix-36: opent een lokaal project met een compleet kerndoel en de opgegeven stakeholders (rollen).
 // fix-41: extra.requirements (deelobjecten), extra.begrippen en extra.raci (rol -> {activiteit: letter}).
-export async function openProjectMetDoel(page: Page, rollen: string[] = [], extra: { vertrouwelijk?: boolean; requirements?: any[]; begrippen?: any[]; raci?: Record<string, any> } = {}) {
+export async function openProjectMetDoel(page: Page, rollen: string[] = [], extra: { vertrouwelijk?: boolean; requirements?: any[]; begrippen?: any[]; raci?: Record<string, any>; rules?: any[] } = {}) {
   const bestand = await page.evaluate(async ({ rollen, extra }) => {
     const w = window as any;
     const p = w.baNieuwProject({ naam: "Proef", opslag: "lokaal", vertrouwelijk: !!extra.vertrouwelijk }, { email: "t@t.nl" });
@@ -121,6 +132,7 @@ export async function openProjectMetDoel(page: Page, rollen: string[] = [], extr
     p.data.stakeholders = rollen.map((r: string) => w.baNieuweStakeholder({ rol: r, soort: "gebruiker", raci: (extra.raci || {})[r] || {} }));
     (extra.requirements || []).forEach((r: any) => p.data.requirements.push(w.baNieuweRequirement(p.data.requirements, { kerndoelId: "k1", prioriteit: "Must", ...r })));
     p.data.begrippen = extra.begrippen || [];
+    (extra.rules || []).forEach((r: any) => p.data.rules.push(w.baNieuweRule(p.data.rules, { ...r, eigenaarId: r.eigenaar ? p.data.stakeholders.find((s: any) => s.rol === r.eigenaar)?.id : "" })));
     return w.baSerialiseer(p, null);
   }, { rollen, extra });
   await page.evaluate(t => ((window as any).__toOpen = t), bestand);

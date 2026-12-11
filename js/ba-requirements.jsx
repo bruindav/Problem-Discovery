@@ -2,6 +2,7 @@
 // Snel invoeren, requirements uit geplakte tekst halen (AI), indelen (functioneel/niet-functioneel),
 // MoSCoW-prioriteit, koppelen aan bron-stakeholders en een kerndoel, controles op de set
 // en een AI-analyse op dubbelingen, tegenstrijdigheden en gaten.
+// fix-44: de kaart toont welke business rules voor de requirement gelden.
 // fix-43: requirements importeren uit een CSV-bestand, met voorbeeld en keuze per rij.
 // fix-41: SMART-check per requirement (regels + AI), taalcheck en begrippencheck met accepteren of vervangen,
 //         acceptatiecriteria, statussen tot en met goedkeuring, auditspoor, versie na wijziging,
@@ -127,6 +128,7 @@ function BaRequirementKaart({ r, data, lang, open, onToggle, onWijzig, onVerwijd
             ))}
           </div>
           {r.bron && <p className="ba-hint">{t("Bron volgens AI:", "Source according to AI:")} {r.bron}</p>}
+          {(data.rules || []).some(b => b.requirementIds.includes(r.id)) && <p className="ba-hint">📏 {t("Business rules", "Business rules")}: {(data.rules || []).filter(b => b.requirementIds.includes(r.id)).map(b => `${b.code} ${b.naam}`).join(" · ")}</p>/* fix-44 */}
 
           <div className="ba-smart-blok">
             <div className="ba-label ba-label-ai">
